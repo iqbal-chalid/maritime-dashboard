@@ -5,104 +5,55 @@ Maritime Dashboard
 {% endblock %}
 
 {% block content %}
-<div class="relative h-screen w-screen overflow-hidden bg-slate-950">
+<div class="relative h-screen w-screen overflow-hidden bg-slate-100">
     <!-- MAP -->
     <div id="map" class="absolute inset-0"></div>
     <!-- LEFT TOOLBAR -->
-    <div class="absolute left-5 top-5 z-50 flex flex-col gap-3">
-        <button class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur-md border border-slate-700 text-white hover:bg-slate-800 transition">
+    <div class="absolute left-6 top-6 z-50 flex flex-col gap-4">
+        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
             ☰
         </button>
-        <button class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur-md border border-slate-700 text-white hover:bg-slate-800 transition">
+        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
             🔍
         </button>
-        <button class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur-md border border-slate-700 text-white hover:bg-slate-800 transition">
+        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
             ⚙
         </button>
     </div>
-    <!-- TOP RIGHT STATS -->
-    <div class="absolute top-5 right-5 z-50">
-        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700 rounded-2xl p-6 min-w-72 shadow-2xl">
-            <div class="flex justify-between mb-3">
-                <span class="text-slate-300">Vessels</span>
-                <span class="font-semibold text-white">56</span>
+    <!-- TOP RIGHT -->
+    <div class="absolute top-6 right-6 z-50">
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700 rounded-3xl px-8 py-6 shadow-2xl">
+            <div class="flex items-center justify-between gap-12">
+                <span class="text-slate-300 text-lg">
+                    Active Vessels
+                </span>
+                <span class="text-white font-bold text-3xl">
+                    5
+                </span>
             </div>
-            <div class="flex justify-between mb-3">
-                <span class="text-slate-300">Average Speed</span>
-                <span class="font-semibold text-white">12.4 kn</span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-slate-300">Last Update</span>
-                <span class="font-semibold text-white">10:21:43</span>
-            </div>
-        </div>
-    </div>
-    <!-- VESSEL POPUP -->
-    <div class="absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2">
-        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-5 w-80 shadow-2xl">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-bold text-lg text-white">
-                    MV Oceanic Star
-                </h3>
-                <button class="text-slate-400 hover:text-white">
-                    ✕
-                </button>
-            </div>
-            <div class="space-y-2 text-sm">
-                <div class="flex justify-between">
-                    <span class="text-slate-400">MMSI</span>
-                    <span class="text-white">525015000</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Speed</span>
-                    <span class="text-white">12.4 kn</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Course</span>
-                    <span class="text-white">128°</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Heading</span>
-                    <span class="text-white">130°</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Type</span>
-                    <span class="text-white">Cargo</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Destination</span>
-                    <span class="text-white">Singapore</span>
-                </div>
-            </div>
-            <button class="mt-5 w-full rounded-lg bg-blue-600 hover:bg-blue-500 py-2 text-white font-medium transition">
-                Show Details
-            </button>
         </div>
     </div>
     <!-- COORDINATES -->
-    <div class="absolute bottom-5 left-5 z-50">
-        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700 rounded-xl px-5 py-4 text-white shadow-xl">
-            <div class="text-sm">
-                Lat: 1.05312° N
+    <div class="absolute bottom-6 left-6 z-50">
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700 rounded-3xl px-6 py-5 text-white shadow-2xl">
+            <div id="lat-display" class="text-lg">
+                Lat: -
             </div>
-            <div class="text-sm">
-                Lng: 104.11856° E
+            <div id="lng-display" class="text-lg">
+                Lng: -
             </div>
         </div>
     </div>
     <!-- RIGHT CONTROLS -->
-    <div class="absolute right-5 bottom-5 z-50 flex flex-col gap-3">
-        <button id="btn-compass" class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur border border-slate-700 text-white text-xl">
+    <div class="absolute right-6 bottom-6 z-50 flex flex-col gap-4">
+        <button id="btn-compass" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl">
             🧭
         </button>
-        <button id="btn-zoom-in" class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur border border-slate-700 text-white text-2xl">
+        <button id="btn-zoom-in" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-4xl">
             +
         </button>
-        <button id="btn-zoom-out" class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur border border-slate-700 text-white text-2xl">
+        <button id="btn-zoom-out" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-4xl">
             −
-        </button>
-        <button class="w-14 h-14 rounded-xl bg-slate-900/80 backdrop-blur border border-slate-700 text-white text-sm">
-            3D
         </button>
     </div>
 </div>
@@ -116,49 +67,134 @@ mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
 
 const map = new mapboxgl.Map({
     container: "map",
-    style: "mapbox://styles/mapbox/satellite-streets-v12",
-    center: [104.0, 1.2],
-    zoom: 8,
-    pitch: 60,
-    bearing: -20,
+
+    style: "mapbox://styles/mapbox/standard",
+
+    // Muara Angke
+    center: [106.7785, -6.1145],
+
+    zoom: 16,
+
+    pitch: 75,
+
+    bearing: -35,
+
     antialias: true
 });
 
-map.addControl(
-    new mapboxgl.NavigationControl(),
-    "bottom-right"
-);
+map.dragRotate.enable();
+map.touchZoomRotate.enableRotation();
 
 const vessels = [
-    [104.05, 1.05],
-    [104.20, 1.12],
-    [103.95, 1.18],
-    [104.15, 1.28],
-    [103.88, 1.06]
+    {
+        name: "MV Jakarta Star",
+        coordinates: [106.770, -6.090],
+        heading: 45,
+        speed: 12.4
+    },
+    {
+        name: "MV Sunda Trader",
+        coordinates: [106.780, -6.080],
+        heading: 135,
+        speed: 8.2
+    },
+    {
+        name: "MV Nusantara",
+        coordinates: [106.790, -6.085],
+        heading: 270,
+        speed: 15.1
+    },
+    {
+        name: "MV Priok Express",
+        coordinates: [106.800, -6.095],
+        heading: 320,
+        speed: 10.5
+    },
+    {
+        name: "MV Java Carrier",
+        coordinates: [106.810, -6.090],
+        heading: 190,
+        speed: 7.8
+    }
 ];
+map.on("style.load", () => {
 
-map.on("load", () => {
+    map.addLayer({
+        id: "3d-buildings",
+        source: "composite",
+        "source-layer": "building",
+        filter: ["==", "extrude", "true"],
+        type: "fill-extrusion",
+        minzoom: 15,
+        paint: {
+            "fill-extrusion-color": "#d6d3d1",
 
-    vessels.forEach(coord => {
+            "fill-extrusion-height": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                15,
+                0,
+                16,
+                ["get", "height"]
+            ],
+
+            "fill-extrusion-base": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                15,
+                0,
+                16,
+                ["get", "min_height"]
+            ],
+
+            "fill-extrusion-opacity": 0.95
+        }
+    });
+
+    vessels.forEach(vessel => {
 
         const marker = document.createElement("div");
 
-        marker.style.width = "16px";
-        marker.style.height = "16px";
-        marker.style.background = "#ef4444";
-        marker.style.borderRadius = "50%";
-        marker.style.border = "2px solid white";
-        marker.style.boxShadow = "0 0 12px rgba(255,255,255,.5)";
+        marker.innerHTML = "🚢";
+
+        marker.style.fontSize = "28px";
+        marker.style.cursor = "pointer";
+        marker.title = vessel.name;
+
+        marker.addEventListener("click", () => {
+
+            new mapboxgl.Popup({
+                offset: 25
+            })
+            .setLngLat(vessel.coordinates)
+            .setHTML(`
+                <div>
+                    <strong>${vessel.name}</strong>
+                </div>
+            `)
+            .addTo(map);
+
+        });
 
         new mapboxgl.Marker(marker)
-            .setLngLat(coord)
+            .setLngLat(vessel.coordinates)
             .addTo(map);
 
     });
 
 });
 
-// EMir is OK ... 
+map.on("mousemove", (e) => {
+
+    document.getElementById("lat-display").innerText =
+        `Lat: ${e.lngLat.lat.toFixed(5)}`;
+
+    document.getElementById("lng-display").innerText =
+        `Lng: ${e.lngLat.lng.toFixed(5)}`;
+
+});
 
 document
     .getElementById("btn-zoom-in")
@@ -177,8 +213,11 @@ document
     .addEventListener("click", () => {
 
         map.easeTo({
-            bearing: 0,
-            pitch: 60
+            center: [106.7785, -6.1145],
+            zoom: 16,
+            pitch: 75,
+            bearing: -35,
+            duration: 1000
         });
 
     });
