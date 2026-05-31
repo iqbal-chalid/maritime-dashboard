@@ -1,60 +1,185 @@
 {% extends "base.html" %}
 
-{% block title %}
-Maritime Dashboard
-{% endblock %}
+{% block title %}Maritime Dashboard{% endblock %}
 
 {% block content %}
+{{ vessels_json|json_script:"vessels-data" }}
 <div class="relative h-screen w-screen overflow-hidden bg-slate-100">
-    <!-- MAP -->
+    <!-- HEADER -->
+    <div class="absolute top-0 left-0 right-0 h-16 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 z-50 flex items-center px-6">
+        <div class="flex items-center gap-3 text-white">
+            <div class="text-2xl">⚓</div>
+            <div>
+                <div class="font-semibold">Maritime Dashboard</div>
+                <div class="text-xs text-slate-400">Vessel Monitoring System</div>
+            </div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+            <!-- CRITICAL -->
+            <button id="btn-critical" class="relative px-4 py-2 rounded-xl bg-red-900/70 text-white">
+                ⚠ Critical
+                <span class="absolute -top-2 -right-2
+                   w-6 h-6 rounded-full
+                   bg-red-500 text-xs
+                   flex items-center justify-center">
+                    1
+                </span>
+            </button>
+            <!-- NOTIFICATIONS -->
+            <button id="btn-alerts" class="relative px-4 py-2 rounded-xl bg-slate-800 text-white">
+                🔔 Alerts
+                <span class="absolute -top-2 -right-2
+                   w-6 h-6 rounded-full
+                   bg-blue-500 text-xs
+                   flex items-center justify-center">
+                    3
+                </span>
+            </button>
+            <button id="btn-filter" class="px-4 py-2 rounded-xl bg-slate-800 text-white">
+                Filter
+            </button>
+            <button id="btn-layers" class="px-4 py-2 rounded-xl bg-slate-800 text-white">
+                Layers
+            </button>
+            <button id="btn-home" class="px-4 py-2 rounded-xl bg-slate-800 text-white">
+                Home
+            </button>
+        </div>
+    </div>
     <div id="map" class="absolute inset-0"></div>
-    <!-- LEFT TOOLBAR -->
-    <div class="absolute left-6 top-6 z-50 flex flex-col gap-4">
-        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
-            ☰
-        </button>
-        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
-            🔍
-        </button>
-        <button class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl hover:bg-slate-800 transition">
-            ⚙
-        </button>
-    </div>
-    <!-- TOP RIGHT -->
-    <div class="absolute top-6 right-6 z-50">
-        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700 rounded-3xl px-8 py-6 shadow-2xl">
-            <div class="flex items-center justify-between gap-12">
-                <span class="text-slate-300 text-lg">
-                    Active Vessels
-                </span>
-                <span class="text-white font-bold text-3xl">
-                    5
-                </span>
+    <!-- FILTER PANEL -->
+    <div id="filter-panel" class="hidden absolute top-20 right-5
+           w-[320px]
+           rounded-3xl
+           bg-slate-950/95
+           backdrop-blur-xl
+           border border-slate-800
+           shadow-2xl
+           text-white
+           z-[110]">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold">
+                    Filters
+                </h2>
+                <button id="btn-close-filter" class="w-8 h-8 rounded-lg bg-slate-800">
+                    ✕
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <div class="text-sm text-slate-400 mb-2">
+                        Vessel Type
+                    </div>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Cargo
+                    </label>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Tanker
+                    </label>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Fishing
+                    </label>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Passenger
+                    </label>
+                </div>
+                <div>
+                    <div class="text-sm text-slate-400 mb-2">
+                        Status
+                    </div>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Underway
+                    </label>
+                    <label class="block">
+                        <input type="checkbox" checked>
+                        Anchored
+                    </label>
+                </div>
             </div>
         </div>
     </div>
-    <!-- COORDINATES -->
-    <div class="absolute bottom-6 left-6 z-50">
-        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700 rounded-3xl px-6 py-5 text-white shadow-2xl">
-            <div id="lat-display" class="text-lg">
-                Lat: -
+    <!-- FLOATING VESSEL PANEL -->
+    <div id="vessel-panel" class="hidden  absolute top-20 right-5 w-[380px] rounded-3xl bg-slate-950/95 backdrop-blur-xl border border-slate-800 shadow-2xl text-white z-[100]">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-bold">Vessel Details</h2>
+                <button id="btn-close-panel" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700">
+                    ✕
+                </button>
             </div>
-            <div id="lng-display" class="text-lg">
-                Lng: -
+            <div id="empty-state" class="text-slate-500">
+                Select a vessel on the map
+            </div>
+            <div id="vessel-content" class="hidden">
+                <h3 id="panel-name" class="text-2xl font-bold mb-6">-</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs text-slate-400">MMSI</div>
+                        <div id="panel-mmsi">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Speed</div>
+                        <div id="panel-speed">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Heading</div>
+                        <div id="panel-heading">-</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    <!-- RIGHT CONTROLS -->
-    <div class="absolute right-6 bottom-6 z-50 flex flex-col gap-4">
-        <button id="btn-compass" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-2xl">
-            🧭
-        </button>
-        <button id="btn-zoom-in" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-4xl">
-            +
-        </button>
-        <button id="btn-zoom-out" class="w-16 h-16 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700 text-white text-4xl">
-            −
-        </button>
+    <!-- STATUS BAR -->
+    <div class="absolute bottom-0 left-0 right-0 h-10 bg-slate-950/95 border-t border-slate-800 text-slate-200 z-50 flex items-center px-4 text-sm">
+        <div id="center-display" class="mr-6">
+            Center: -
+        </div>
+        <div id="cursor-display" class="mr-6">
+            Cursor: -
+        </div>
+        <div id="zoom-display" class="mr-6">
+            Zoom: -
+        </div>
+        <div id="bearing-display" class="mr-6">
+            Bearing: -
+        </div>
+        <div id="compass-icon" style="width:40px;height:40px">
+            <svg viewBox="0 0 200 200">
+                <circle
+                    cx="100"
+                    cy="100"
+                    r="90"
+                    fill="#020617"
+                    stroke="#94a3b8"
+                    stroke-width="6"
+                />
+                <polygon points="100,15 115,100 100,75 85,100" fill="#ef4444"/>
+                <polygon points="100,185 115,100 100,125 85,100" fill="#e2e8f0"/>
+                <polygon points="15,100 100,115 75,100 100,85" fill="#e2e8f0"/>
+                <polygon points="185,100 100,115 125,100 100,85" fill="#e2e8f0"/>
+                <text
+                    x="100"
+                    y="35"
+                    text-anchor="middle"
+                    fill="white"
+                    font-size="24"
+                    font-weight="bold"
+                >N</text>
+            </svg>
+        </div>
+        <div id="pitch-display" class="mr-6">
+            Pitch: -
+        </div>
+        <div>
+            Vessels:
+            <span id="status-vessel-count">0</span>
+        </div>
     </div>
 </div>
 {% endblock %}
@@ -62,162 +187,268 @@ Maritime Dashboard
 {% block extra_js %}
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.14.0/mapbox-gl.js"></script>
 <script>
+let selectedVesselId = null;
+let homeBounds = null;
 
-mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
+let homeCamera = {
+    center: null,
+    zoom: null,
+    bearing: 0,
+    pitch: 60
+};
+
+const vessels =
+    JSON.parse(
+        document.getElementById("vessels-data").textContent
+    );
+
+document.getElementById("status-vessel-count").innerText =
+    vessels.length;
+
+mapboxgl.accessToken =
+    "{{ MAPBOX_ACCESS_TOKEN }}";
 
 const map = new mapboxgl.Map({
     container: "map",
-
     style: "mapbox://styles/mapbox/standard",
-
-    // Muara Angke
-    center: [106.7785, -6.1145],
-
-    zoom: 16,
-
-    pitch: 75,
-
-    bearing: -35,
-
+    center: vessels.length
+        ? vessels[0].coordinates
+        : [106.785, -6.085],
+    zoom: 12,
+    pitch: 60,
+    bearing: 0,
     antialias: true
 });
 
-map.dragRotate.enable();
-map.touchZoomRotate.enableRotation();
+const vesselPanel =
+    document.getElementById("vessel-panel");
 
-const vessels = [
-    {
-        name: "MV Jakarta Star",
-        coordinates: [106.770, -6.090],
-        heading: 45,
-        speed: 12.4
-    },
-    {
-        name: "MV Sunda Trader",
-        coordinates: [106.780, -6.080],
-        heading: 135,
-        speed: 8.2
-    },
-    {
-        name: "MV Nusantara",
-        coordinates: [106.790, -6.085],
-        heading: 270,
-        speed: 15.1
-    },
-    {
-        name: "MV Priok Express",
-        coordinates: [106.800, -6.095],
-        heading: 320,
-        speed: 10.5
-    },
-    {
-        name: "MV Java Carrier",
-        coordinates: [106.810, -6.090],
-        heading: 190,
-        speed: 7.8
-    }
-];
-map.on("style.load", () => {
+const emptyState =
+    document.getElementById("empty-state");
 
-    map.addLayer({
-        id: "3d-buildings",
-        source: "composite",
-        "source-layer": "building",
-        filter: ["==", "extrude", "true"],
-        type: "fill-extrusion",
-        minzoom: 15,
-        paint: {
-            "fill-extrusion-color": "#d6d3d1",
+const vesselContent =
+    document.getElementById("vessel-content");
 
-            "fill-extrusion-height": [
-                "interpolate",
-                ["linear"],
-                ["zoom"],
-                15,
-                0,
-                16,
-                ["get", "height"]
-            ],
+function updateStatusBar() {
 
-            "fill-extrusion-base": [
-                "interpolate",
-                ["linear"],
-                ["zoom"],
-                15,
-                0,
-                16,
-                ["get", "min_height"]
-            ],
+    const center = map.getCenter();
 
-            "fill-extrusion-opacity": 0.95
-        }
-    });
+    document.getElementById("center-display").innerText =
+        `Center: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`;
 
-    vessels.forEach(vessel => {
+    document.getElementById("zoom-display").innerText =
+        `Zoom: ${map.getZoom().toFixed(2)}`;
 
-        const marker = document.createElement("div");
+    const bearing = map.getBearing();
 
-        marker.innerHTML = "🚢";
+    document.getElementById("bearing-display").innerText =
+        `Bearing: ${bearing.toFixed(0)}°`;
 
-        marker.style.fontSize = "28px";
-        marker.style.cursor = "pointer";
-        marker.title = vessel.name;
+    document.getElementById("compass-icon").style.transform =
+        `rotate(${-bearing}deg)`;
 
-        marker.addEventListener("click", () => {
+    const pitch = map.getPitch();
 
-            new mapboxgl.Popup({
-                offset: 25
-            })
-            .setLngLat(vessel.coordinates)
-            .setHTML(`
-                <div>
-                    <strong>${vessel.name}</strong>
-                </div>
-            `)
-            .addTo(map);
+    document.getElementById("pitch-display").innerText =
+        `Pitch: ${pitch.toFixed(0)}°`;
+}
 
-        });
+function showVessel(vessel) {
 
-        new mapboxgl.Marker(marker)
-            .setLngLat(vessel.coordinates)
-            .addTo(map);
+    emptyState.classList.add("hidden");
+    vesselContent.classList.remove("hidden");
+
+    document.getElementById("panel-name").innerText =
+        vessel.name || "-";
+
+    document.getElementById("panel-mmsi").innerText =
+        vessel.mmsi || "-";
+
+    document.getElementById("panel-speed").innerText =
+        `${vessel.speed || 0} kn`;
+
+    document.getElementById("panel-heading").innerText =
+        `${vessel.heading || 0}°`;
+}
+
+document
+    .getElementById("btn-close-panel")
+    .addEventListener("click", () => {
+
+        vesselPanel.classList.add("hidden");
 
     });
-
-});
 
 map.on("mousemove", (e) => {
 
-    document.getElementById("lat-display").innerText =
-        `Lat: ${e.lngLat.lat.toFixed(5)}`;
-
-    document.getElementById("lng-display").innerText =
-        `Lng: ${e.lngLat.lng.toFixed(5)}`;
+    document.getElementById("cursor-display").innerText =
+        `Cursor: ${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)}`;
 
 });
 
+map.on("move", updateStatusBar);
+map.on("zoom", updateStatusBar);
+map.on("rotate", updateStatusBar);
+map.on("pitch", updateStatusBar);
+
+map.on("load", () => {
+
+    updateStatusBar();
+
+    map.addControl(
+        new mapboxgl.NavigationControl(),
+        "top-right"
+    );
+
+    if (!vessels.length) {
+        return;
+    }
+
+    const bounds =
+        new mapboxgl.LngLatBounds();
+
+    vessels.forEach(vessel => {
+
+        bounds.extend(vessel.coordinates);
+
+        const marker =
+            document.createElement("div");
+
+        marker.style.width = "48px";
+        marker.style.height = "48px";
+        marker.style.cursor = "pointer";
+        marker.style.display = "flex";
+        marker.style.alignItems = "center";
+        marker.style.justifyContent = "center";
+
+        const svgIcon =
+            vessel?.vessel_type?.svg_icon;
+
+        const heading =
+            vessel.heading || 0;
+
+        if (svgIcon) {
+
+            marker.innerHTML = `
+                <img
+                    src="${svgIcon}"
+                    alt="${vessel.name}"
+                    style="
+                        width:40px;
+                        height:40px;
+                        object-fit:contain;
+                        transform:rotate(${heading}deg);
+                        filter:drop-shadow(0 2px 6px rgba(0,0,0,.4));
+                    "
+                />
+            `;
+
+        } else {
+
+            const color =
+                vessel?.vessel_type?.color ||
+                "#2563eb";
+
+            marker.innerHTML = `
+                <div style="
+                    width:0;
+                    height:0;
+                    border-left:12px solid transparent;
+                    border-right:12px solid transparent;
+                    border-bottom:28px solid ${color};
+                    transform:perspective(500px) rotateX(30deg) rotateZ(${heading}deg)  ;
+                ">
+                </div>
+            `;
+        }
+
+        marker.addEventListener("click", () => {
+
+            const vesselId =
+                vessel.mmsi || vessel.name;
+
+            if (
+                selectedVesselId === vesselId &&
+                !vesselPanel.classList.contains("hidden")
+            ) {
+
+                vesselPanel.classList.add("hidden");
+                selectedVesselId = null;
+                return;
+            }
+
+            selectedVesselId = vesselId;
+
+            vesselPanel.classList.remove("hidden");
+
+            showVessel(vessel);
+
+        });
+
+        new mapboxgl.Marker({
+            element: marker
+        })
+        .setLngLat(vessel.coordinates)
+        .addTo(map);
+
+    });
+
+    map.fitBounds(bounds, {
+        padding: 100,
+        maxZoom: 14
+    });
+
+    homeBounds = bounds;
+
+    setTimeout(() => {
+
+        homeCamera.center =
+            map.getCenter().toArray();
+
+        homeCamera.zoom =
+            map.getZoom();
+
+        homeCamera.bearing = 0;
+        homeCamera.pitch = 60;
+
+    }, 500);
+
+});
+
+const filterPanel =
+    document.getElementById("filter-panel");
+
 document
-    .getElementById("btn-zoom-in")
+    .getElementById("btn-filter")
     .addEventListener("click", () => {
-        map.zoomIn();
+
+        filterPanel.classList.toggle("hidden");
+
     });
 
 document
-    .getElementById("btn-zoom-out")
+    .getElementById("btn-close-filter")
     .addEventListener("click", () => {
-        map.zoomOut();
+
+        filterPanel.classList.add("hidden");
+
     });
 
 document
-    .getElementById("btn-compass")
+    .getElementById("btn-home")
     .addEventListener("click", () => {
 
-        map.easeTo({
-            center: [106.7785, -6.1145],
-            zoom: 16,
-            pitch: 75,
-            bearing: -35,
-            duration: 1000
+        if (!homeCamera.center) {
+            return;
+        }
+
+        map.flyTo({
+            center: homeCamera.center,
+            zoom: homeCamera.zoom,
+            bearing: homeCamera.bearing,
+            pitch: homeCamera.pitch,
+            duration: 1500,
+            essential: true
         });
 
     });

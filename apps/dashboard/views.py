@@ -1,12 +1,53 @@
 from django.shortcuts import render
 
+from apps.vessels.models import Vessel
+
 
 def dashboard_view(request):
-    context = {
-        "active_vessels": 128,
-        "ports_monitored": 12,
-        "active_alerts": 3,
-        "maritime_zones": 8,
-    }
 
-    return render(request, "dashboard/index.html", context)
+    vessels = Vessel.objects.filter(is_active=True).select_related("vessel_type")
+
+    vessel_data = []
+
+    for vessel in vessels:
+
+        vessel_type = vessel.vessel_type
+
+        vessel_data.append(
+            {
+                "id": vessel.id,
+                "name": vessel.name,
+                "mmsi": vessel.mmsi,
+                "destination": vessel.destination,
+                "speed": vessel.latest_speed,
+                "heading": vessel.latest_heading,
+                "course": vessel.latest_course,
+                "coordinates": [
+                    vessel.latest_longitude,
+                    vessel.latest_latitude,
+                ],
+                "vessel_type": (
+                    {
+                        "id": vessel_type.id,
+                        "name": vessel_type.name,
+                        "code": vessel_type.code,
+                        "color": vessel_type.color,
+                        "svg_icon": (
+                            vessel_type.svg_icon.url if vessel_type.svg_icon else None
+                        ),
+                    }
+                    if vessel_type
+                    else None
+                ),
+            }
+        )
+
+        print(vessel_data)
+
+    return render(
+        request,
+        "dashboard/index.html",
+        {
+            "vessels_json": vessel_data,
+        },
+    )
