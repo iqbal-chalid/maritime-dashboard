@@ -1,0 +1,84 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.dashboard {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.topbar {
+    height: 70px;
+    padding: 20px;
+    border-bottom: 1px solid #1e293b;
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 16px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.card span {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.card h2 {
+    margin-top: 8px;
+    font-size: 30px;
+}
+
+.map-container {
+    flex: 1;
+    padding: 0 16px;
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+    border-radius: 12px;
+}
+
+.bottom-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+}
+
+.panel {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.panel h3 {
+    margin-bottom: 12px;
+}
+
+.panel ul {
+    list-style: none;
+}
+
+.panel li {
+    padding: 8px 0;
+    border-bottom: 1px solid #334155;
+}
