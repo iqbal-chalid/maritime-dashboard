@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.dashboard",
     "apps.vessels",
+    "apps.playground",
 ]
 
 MIDDLEWARE = [
