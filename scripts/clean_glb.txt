@@ -1,0 +1,18 @@
+import { dedup, flatten, instance, join, palette, prune, resample, sparse, weld, center } from '@gltf-transform/functions';
+
+// This function runs directly inside your browser window
+await document.transform(
+    // 🚀 THE FIX: This snaps the bottom-center of the ship directly to (0,0,0)
+    center({ pivot: 'bottom' }), 
+
+    // Cleans up structural trash, duplicate vertices, and nesting errors
+    dedup(),
+    instance({ min: 5 }),
+    palette({ min: 5 }),
+    flatten(),
+    join(),
+    weld(),
+    resample(),
+    prune(),
+    sparse({ ratio: 0.2 })
+);
