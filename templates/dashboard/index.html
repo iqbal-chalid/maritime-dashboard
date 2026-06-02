@@ -298,20 +298,29 @@ const customVesselLayer = {
                 vessels.forEach((vessel) => {
                     const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(vessel.coordinates, 0);
 
+                    // Parent anchor group locked straight to map coordinates
                     const vesselGroup = new THREE.Group();
-                    const instanceModel = masterModel.clone();
-                    vesselGroup.add(instanceModel);
-
                     vesselGroup.position.set(geodetic.x, geodetic.y, geodetic.z);
-                    vesselGroup.rotation.order = 'ZXY';
-                    vesselGroup.rotation.x = Math.PI / 2;
+
+                    // Intermediate box container to manage model orientation adjustments 
+                    const modelContainer = new THREE.Group();
+                    const instanceModel = masterModel.clone();
+                    modelContainer.add(instanceModel);
+
+                    // Lay child hull flat on the water surface
+                    modelContainer.rotation.x = Math.PI / 2;
                     
-                    // --- ⚙️ HEADING ROTATION RADIAN ORIENTATION FIX ---
-                    // The raw GLB asset forward vector orientation is flipped backward by 180°
-                    // Adding Math.PI maps the mesh bow perfectly inline with standard telemetry charts
-                    let headingRad = -((vessel.heading || 0) * Math.PI) / 180;
-                    headingRad += Math.PI; 
-                    vesselGroup.rotation.y = headingRad; 
+                    // --- ⚙️ 180 DEGREE HORIZONTAL FLIP ---
+                    // Shifted from positive to negative radians (-Math.PI / 2) to correct the
+                    // backward asset tracking direction over the custom map layers.
+                    modelContainer.rotation.y = -Math.PI / 2; 
+
+                    vesselGroup.add(modelContainer);
+
+                    // Compute clean clockwise rotation around the depth vertical axis vector [0,0,1]
+                    const headingRad = -((vessel.heading || 0) * Math.PI) / 180;
+                    const axis = new THREE.Vector3(0, 0, 1);
+                    vesselGroup.quaternion.setFromAxisAngle(axis, headingRad);
                     
                     const fixedScaleMeters = geodetic.meterInMercatorCoordinateUnits() * settings.modelScaleMeters;
                     vesselGroup.scale.set(fixedScaleMeters, fixedScaleMeters, fixedScaleMeters);
