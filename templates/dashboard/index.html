@@ -4,6 +4,11 @@
 
 {% block content %}
 {{ vessels_json|json_script:"vessels-data" }}
+{{ dashboard_setting.model_enabled|json_script:"setting-model-enabled" }}
+{{ dashboard_setting.model_zoom_threshold|json_script:"setting-model-zoom" }}
+{{ dashboard_setting.model_scale_meters|json_script:"setting-model-scale" }}
+{{ dashboard_setting.label_zoom_threshold|json_script:"setting-label-zoom" }}
+{{ dashboard_setting.trail_zoom_threshold|json_script:"setting-trail-zoom" }}
 <div class="relative h-screen w-screen overflow-hidden bg-slate-100">
     <div class="absolute top-0 left-0 right-0 h-16 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 z-50 flex items-center px-6">
         <div class="flex items-center gap-3 text-white">
@@ -139,8 +144,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// --- CONFIGURATION MANAGEMENT ---
+const settings = {
+    modelEnabled: JSON.parse(document.getElementById("setting-model-enabled").textContent),
+    modelZoomThreshold: parseFloat(document.getElementById("setting-model-zoom").textContent),
+    modelScaleMeters: parseFloat(document.getElementById("setting-model-scale").textContent),
+    labelZoomThreshold: parseFloat(document.getElementById("setting-label-zoom").textContent),
+    trailZoomThreshold: parseFloat(document.getElementById("setting-trail-zoom").textContent),
+};
+
 let selectedVesselId = null;
 let homeBounds = null;
+const fallbackMarkers = []; 
 
 let homeCamera = {
     center: null,
@@ -149,7 +164,7 @@ let homeCamera = {
     pitch: 60
 };
 
-// --- BULLTEPROOF COORDINATE FLIP VALIDATION ---
+// Coordinate Validation Check
 const rawVessels = JSON.parse(document.getElementById("vessels-data").textContent);
 const vessels = rawVessels.map(v => {
     let coords = v.coordinates;
@@ -171,7 +186,7 @@ mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
 
 const map = new mapboxgl.Map({
     container: "map",
-    style: "mapbox://styles/mapbox/standard",
+    style: "mapbox://styles/mapbox/standard", 
     center: vessels.length ? vessels[0].coordinates : [106.845, -6.105],
     zoom: 12,
     pitch: 60,
@@ -184,9 +199,11 @@ const emptyState = document.getElementById("empty-state");
 const vesselContent = document.getElementById("vessel-content");
 
 function updateStatusBar() {
+    const currentZoom = map.getZoom();
     const center = map.getCenter();
+    
     document.getElementById("center-display").innerText = `Center: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`;
-    document.getElementById("zoom-display").innerText = `Zoom: ${map.getZoom().toFixed(2)}`;
+    document.getElementById("zoom-display").innerText = `Zoom: ${currentZoom.toFixed(2)}`;
     
     const bearing = map.getBearing();
     document.getElementById("bearing-display").innerText = `Bearing: ${bearing.toFixed(0)}°`;
@@ -194,6 +211,26 @@ function updateStatusBar() {
 
     const pitch = map.getPitch();
     document.getElementById("pitch-display").innerText = `Pitch: ${pitch.toFixed(0)}°`;
+
+    // --- ZOOM LOGIC CROSS-FADE HIERARCHY ---
+    if (map.getLayer('3d-vessels-layer')) {
+        const showModels = settings.modelEnabled && (currentZoom >= settings.modelZoomThreshold);
+        map.setLayoutProperty('3d-vessels-layer', 'visibility', showModels ? 'visible' : 'none');
+        
+        fallbackMarkers.forEach(m => {
+            m.getElement().style.display = showModels ? 'none' : 'block';
+        });
+
+        map.triggerRepaint();
+    }
+}
+
+function showToast(message) {
+    const toast = document.createElement("div");
+    toast.className = "fixed bottom-14 right-4 bg-slate-900 text-white px-4 py-2 rounded-lg shadow-lg z-[9999]";
+    toast.innerText = message;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 2000);
 }
 
 function showVessel(vessel) {
@@ -219,7 +256,7 @@ map.on("zoom", updateStatusBar);
 map.on("rotate", updateStatusBar);
 map.on("pitch", updateStatusBar);
 
-// --- 3D MAPBOX CUSTOM LAYER IMPLEMENTATION ---
+// --- 3D MAPBOX CUSTOM LAYER ENGINE ---
 const threeDContext = {
     vesselObjects: []
 };
@@ -230,7 +267,7 @@ const customVesselLayer = {
     renderingMode: '3d',
     
     onAdd: function (map, gl) {
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.000000001, Infinity);
+        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.1, 1e6);
         this.scene = new THREE.Scene();
 
         const ambientLight = new THREE.AmbientLight(0xffffff, 4.0);
@@ -242,7 +279,7 @@ const customVesselLayer = {
 
         const loader = new GLTFLoader();
         loader.load(
-            '/static/glb/container_ship-v1.glb', // Your optimized gltf.report asset
+            '/static/glb/container_ship-v1.glb',
             (gltf) => {
                 const masterModel = gltf.scene;
 
@@ -253,7 +290,6 @@ const customVesselLayer = {
                     }
                 });
 
-                // Calculate the true dimensions of the normalized master geometry bounding boxes
                 const box = new THREE.Box3().setFromObject(masterModel);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z);
@@ -266,22 +302,18 @@ const customVesselLayer = {
                     const instanceModel = masterModel.clone();
                     vesselGroup.add(instanceModel);
 
-                    // Drop the parent group straight onto its map projection coordinates
                     vesselGroup.position.set(geodetic.x, geodetic.y, geodetic.z);
-                    
-                    // Explicit matrix transformation sequence prevents vertical pitch bugs completely
                     vesselGroup.rotation.order = 'ZXY';
-                    vesselGroup.rotation.x = Math.PI / 2; // Lay the deck flat on the sea surface
+                    vesselGroup.rotation.x = Math.PI / 2;
                     
-                    const headingRad = -((vessel.heading || 0) * Math.PI) / 180;
+                    // --- ⚙️ HEADING ROTATION RADIAN ORIENTATION FIX ---
+                    // The raw GLB asset forward vector orientation is flipped backward by 180°
+                    // Adding Math.PI maps the mesh bow perfectly inline with standard telemetry charts
+                    let headingRad = -((vessel.heading || 0) * Math.PI) / 180;
+                    headingRad += Math.PI; 
                     vesselGroup.rotation.y = headingRad; 
                     
-                    // =========================================================================
-                    // 🔒 STATIC SCALE FACTOR FIX
-                    // We lock the scale once here (~350 real-world meters). The compounding 
-                    // rendering-loop scale is completely gone, ensuring the ship never drifts.
-                    // =========================================================================
-                    const fixedScaleMeters = geodetic.meterInMercatorCoordinateUnits() * 350;
+                    const fixedScaleMeters = geodetic.meterInMercatorCoordinateUnits() * settings.modelScaleMeters;
                     vesselGroup.scale.set(fixedScaleMeters, fixedScaleMeters, fixedScaleMeters);
 
                     vesselGroup.userData = { vesselData: vessel };
@@ -308,12 +340,8 @@ const customVesselLayer = {
     render: function (gl, matrix) {
         const m = new THREE.Matrix4().fromArray(matrix);
         this.camera.projectionMatrix = m;
-        
         this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
         this.camera.updateMatrixWorld(true);
-
-        // NOTICE: The loop is completely removed from the rendering tick pass.
-        // This keeps the dimensions completely stable and locked to the water surface.
 
         this.renderer.resetState();
         this.renderer.render(this.scene, this.camera);
@@ -322,13 +350,48 @@ const customVesselLayer = {
 };
 
 map.on("load", () => {
-    updateStatusBar();
     map.addControl(new mapboxgl.NavigationControl(), "top-right");
-
-    // Clear 3D terrain explicitly to prevent matrix camera computation conflicts
     map.setConfigProperty('basemap', 'terrain', false);
-
     map.addLayer(customVesselLayer);
+    
+    // --- POPULATE COMPACT COMPONENT MARKERS ---
+    vessels.forEach((vessel) => {
+        const markerEl = document.createElement('div');
+        markerEl.className = 'vessel-2d-marker';
+        markerEl.style.width = '20px'; 
+        markerEl.style.height = '20px'; 
+        
+        const iconColor = (vessel.vessel_type && vessel.vessel_type.color) ? vessel.vessel_type.color : '#0284c7';
+        const headingDeg = vessel.heading || 0;
+
+        // Custom clean SVG arrow styled with semi-transparent borders
+        markerEl.innerHTML = `
+            <div style="transform: rotate(${headingDeg}deg); width: 100%; height: 100%; filter: drop-shadow(0px 1px 2px rgba(0,0,0,0.25)); cursor: pointer;">
+                <svg viewBox="0 0 24 24" width="100%" height="100%" fill="${iconColor}" stroke="rgba(255, 255, 255, 0.45)" stroke-width="1.5" stroke-linejoin="round">
+                    <path d="M12,2L4.5,20.29L5.21,21L12,18L18.79,21L19.5,20.29L12,2Z"/>
+                </svg>
+            </div>
+        `;
+
+        markerEl.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            vesselPanel.classList.remove("hidden");
+            selectedVesselId = vessel.mmsi || vessel.name;
+            showVessel(vessel);
+        });
+
+        const mapboxMarker = new mapboxgl.Marker({ 
+            element: markerEl,
+            rotationAlignment: 'map', 
+            pitchAlignment: 'map'
+        })
+        .setLngLat(vessel.coordinates)
+        .addTo(map);
+
+        fallbackMarkers.push(mapboxMarker);
+    });
+
+    updateStatusBar();
 
     if (!vessels.length) return;
 
@@ -350,8 +413,26 @@ map.on("load", () => {
     }, 500);
 });
 
-// --- RAYCASTING MOUSE INTERACTION HANDLING ---
+// --- RAYCASTING INTERACTION PIPELINE ---
 map.on('click', (e) => {
+    if (map.getLayer('3d-vessels-layer')) {
+        const visibility = map.getLayoutProperty('3d-vessels-layer', 'visibility');
+        if (visibility === 'none') return;
+    }
+
+    const lat = e.lngLat.lat.toFixed(6);
+    const lon = e.lngLat.lng.toFixed(6);
+
+    if (e.originalEvent.ctrlKey) {
+        try {
+            navigator.clipboard.writeText(`${lat},${lon}`);
+            showToast(`Copied ${lat},${lon}`);
+        } catch (err) {
+            console.error("Clipboard failed", err);
+        }
+        return;
+    }
+    
     if (!threeDContext.vesselObjects.length) return;
 
     const canvas = map.getCanvas();
@@ -387,7 +468,7 @@ map.on('click', (e) => {
     }
 });
 
-// --- UI EVENT LISTENERS ---
+// --- UI LAYOUT EVENT LISTENERS ---
 const filterPanel = document.getElementById("filter-panel");
 
 document.getElementById("btn-filter").addEventListener("click", () => {
@@ -400,7 +481,6 @@ document.getElementById("btn-close-filter").addEventListener("click", () => {
 
 document.getElementById("btn-home").addEventListener("click", () => {
     if (!homeCamera.center) return;
-
     map.flyTo({
         center: homeCamera.center,
         zoom: homeCamera.zoom,

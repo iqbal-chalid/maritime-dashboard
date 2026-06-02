@@ -1,9 +1,19 @@
 from django.shortcuts import render
 
+from apps.dashboard.models import DashboardSetting
 from apps.vessels.models import Vessel
 
 
 def dashboard_view(request):
+
+    dashboard_setting, _ = DashboardSetting.objects.get_or_create(
+        pk=1,
+        defaults={
+            "model_enabled": True,
+            "model_zoom_threshold": 14.0,
+            "model_scale_meters": 350.0,
+        },
+    )
 
     vessels = Vessel.objects.filter(is_active=True).select_related("vessel_type")
 
@@ -42,12 +52,11 @@ def dashboard_view(request):
             }
         )
 
-        print(vessel_data)
-
     return render(
         request,
         "dashboard/index.html",
         {
             "vessels_json": vessel_data,
+            "dashboard_setting": dashboard_setting,
         },
     )
