@@ -153,13 +153,49 @@ const settings = {
     trailZoomThreshold: parseFloat(document.getElementById("setting-trail-zoom").textContent),
 };
 
-const vesselModel = {
+const defaultVesselModel = {
     url: '/static/glb/container_ship-v1.glb',
     headingOffsetRadians: Math.PI,
     altitudeMeters: 0,
     verticalScale: 1,
-    waterlineClip: 0.03
+    waterlineClip: 0.03,
+    scaleMultiplier: 1
 };
+
+function numberOrDefault(value, fallback) {
+    const parsed = parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function getVesselModelConfig(vessel) {
+    const vesselType = vessel.vessel_type || {};
+
+    return {
+        url: vesselType.glb_static_path || defaultVesselModel.url,
+        headingOffsetRadians: (
+            numberOrDefault(
+                vesselType.glb_heading_offset_degrees,
+                defaultVesselModel.headingOffsetRadians * 180 / Math.PI
+            ) * Math.PI
+        ) / 180,
+        altitudeMeters: numberOrDefault(
+            vesselType.glb_altitude_meters,
+            defaultVesselModel.altitudeMeters
+        ),
+        verticalScale: numberOrDefault(
+            vesselType.glb_vertical_scale,
+            defaultVesselModel.verticalScale
+        ),
+        waterlineClip: numberOrDefault(
+            vesselType.glb_waterline_clip,
+            defaultVesselModel.waterlineClip
+        ),
+        scaleMultiplier: numberOrDefault(
+            vesselType.glb_scale_multiplier,
+            defaultVesselModel.scaleMultiplier
+        )
+    };
+}
 
 let selectedVesselId = null;
 let homeBounds = null;
@@ -290,16 +326,34 @@ const customVesselLayer = {
         this.scene.add(directionalLight);
         threeDContext.lightObjects.push(directionalLight);
 
-        const loader = new GLTFLoader();
-        loader.load(
-            vesselModel.url,
-            (gltf) => {
-                const masterModel = gltf.scene;
-                const waterlinePlane = new THREE.Plane(
-                    new THREE.Vector3(0, 0, 1),
-                    vesselModel.waterlineClip
-                );
+        this.map = map;
+        this.renderer = new THREE.WebGLRenderer({
+            canvas: map.getCanvas(),
+            context: gl,
+            antialias: true
+        });
+        this.renderer.autoClear = false;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.1;
+        this.renderer.localClippingEnabled = true;
 
+        const loader = new GLTFLoader();
+        const vesselsByModelUrl = new Map();
+
+        vessels.forEach((vessel) => {
+            const modelConfig = getVesselModelConfig(vessel);
+            if (!vesselsByModelUrl.has(modelConfig.url)) {
+                vesselsByModelUrl.set(modelConfig.url, []);
+            }
+            vesselsByModelUrl.get(modelConfig.url).push({ vessel, modelConfig });
+        });
+
+        vesselsByModelUrl.forEach((modelVessels, modelUrl) => {
+            loader.load(
+                modelUrl,
+                (gltf) => {
+                const masterModel = gltf.scene;
                 masterModel.traverse((child) => {
                     if (child.isMesh) {
                         if (child.geometry) {
@@ -311,9 +365,6 @@ const customVesselLayer = {
                         child.material.polygonOffset = true;
                         child.material.polygonOffsetFactor = -1;
                         child.material.polygonOffsetUnits = -1;
-                        child.material.clippingPlanes = [waterlinePlane];
-                        child.material.clipIntersection = false;
-                        child.material.needsUpdate = true;
 
                         if (child.material.map) {
                             child.material.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -331,10 +382,10 @@ const customVesselLayer = {
                 masterModel.position.y = -center.y;
                 masterModel.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
 
-                vessels.forEach((vessel) => {
+                modelVessels.forEach(({ vessel, modelConfig }) => {
                     const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(
                         vessel.coordinates,
-                        vesselModel.altitudeMeters
+                        modelConfig.altitudeMeters
                     );
 
                     const vesselGroup = new THREE.Group();
@@ -342,12 +393,24 @@ const customVesselLayer = {
 
                     // Intermediate box container to manage model orientation adjustments 
                     const modelContainer = new THREE.Group();
-                    const instanceModel = masterModel.clone();
+                    const waterlinePlane = new THREE.Plane(
+                        new THREE.Vector3(0, 0, 1),
+                        modelConfig.waterlineClip
+                    );
+                    const instanceModel = masterModel.clone(true);
+                    instanceModel.traverse((child) => {
+                        if (child.isMesh) {
+                            child.material = child.material.clone();
+                            child.material.clippingPlanes = [waterlinePlane];
+                            child.material.clipIntersection = false;
+                            child.material.needsUpdate = true;
+                        }
+                    });
                     modelContainer.add(instanceModel);
 
                     // Lay child hull flat on the water surface
                     modelContainer.rotation.x = Math.PI / 2;
-                    modelContainer.scale.y = vesselModel.verticalScale;
+                    modelContainer.scale.y = modelConfig.verticalScale;
                     
                     // --- ⚙️ 180 DEGREE HORIZONTAL FLIP ---
                     // Shifted from positive to negative radians (-Math.PI / 2) to correct the
@@ -356,7 +419,11 @@ const customVesselLayer = {
 
                     vesselGroup.add(modelContainer);
 
-                    const fixedScaleMeters = geodetic.meterInMercatorCoordinateUnits() * settings.modelScaleMeters;
+                    const fixedScaleMeters = (
+                        geodetic.meterInMercatorCoordinateUnits()
+                        * settings.modelScaleMeters
+                        * modelConfig.scaleMultiplier
+                    );
 
                     vesselGroup.userData = {
                         vesselData: vessel,
@@ -364,7 +431,7 @@ const customVesselLayer = {
                             translateX: geodetic.x,
                             translateY: geodetic.y,
                             translateZ: geodetic.z,
-                            rotateZ: vesselModel.headingOffsetRadians - ((vessel.heading || 0) * Math.PI) / 180,
+                            rotateZ: modelConfig.headingOffsetRadians - ((vessel.heading || 0) * Math.PI) / 180,
                             scale: fixedScaleMeters
                         }
                     };
@@ -374,22 +441,11 @@ const customVesselLayer = {
                 });
 
                 map.triggerRepaint();
-            },
-            undefined,
-            (error) => console.error('Error loading GLB:', error)
-        );
-
-        this.map = map;
-        this.renderer = new THREE.WebGLRenderer({
-            canvas: map.getCanvas(),
-            context: gl,
-            antialias: true
+                },
+                undefined,
+                (error) => console.error(`Error loading GLB ${modelUrl}:`, error)
+            );
         });
-        this.renderer.autoClear = false;
-        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.1;
-        this.renderer.localClippingEnabled = true;
     },
     
     render: function (gl, matrix) {

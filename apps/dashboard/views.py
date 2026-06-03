@@ -45,6 +45,14 @@ def dashboard_view(request):
                         "svg_icon": (
                             vessel_type.svg_icon.url if vessel_type.svg_icon else None
                         ),
+                        "glb_static_path": vessel_type.glb_static_path,
+                        "glb_heading_offset_degrees": (
+                            vessel_type.glb_heading_offset_degrees
+                        ),
+                        "glb_altitude_meters": vessel_type.glb_altitude_meters,
+                        "glb_vertical_scale": vessel_type.glb_vertical_scale,
+                        "glb_waterline_clip": vessel_type.glb_waterline_clip,
+                        "glb_scale_multiplier": vessel_type.glb_scale_multiplier,
                     }
                     if vessel_type
                     else None

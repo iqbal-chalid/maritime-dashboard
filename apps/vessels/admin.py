@@ -9,10 +9,40 @@ class VesselTypeAdmin(admin.ModelAdmin):
         "name",
         "code",
         "color",
+        "glb_static_path",
+        "glb_waterline_clip",
         "is_active",
     )
 
     list_filter = ("is_active",)
+
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "name",
+                    "code",
+                    "svg_icon",
+                    "color",
+                    "is_active",
+                )
+            },
+        ),
+        (
+            "3D Model",
+            {
+                "fields": (
+                    "glb_static_path",
+                    "glb_heading_offset_degrees",
+                    "glb_altitude_meters",
+                    "glb_vertical_scale",
+                    "glb_waterline_clip",
+                    "glb_scale_multiplier",
+                )
+            },
+        ),
+    )
 
     search_fields = (
         "name",

@@ -19,14 +19,20 @@ class Command(BaseCommand):
             "Cargo": {
                 "code": "cargo",
                 "color": "#3b82f6",
+                "glb_static_path": "/static/glb/dutch_ship-v2.glb",
+                "glb_waterline_clip": 0.03,
             },
             "Bulk Carrier": {
                 "code": "bulk-carrier",
                 "color": "#8b5cf6",
+                "glb_static_path": "/static/glb/dutch_ship-v1.glb",
+                "glb_waterline_clip": 0.04,
             },
             "Container": {
                 "code": "container",
                 "color": "#10b981",
+                "glb_static_path": "/static/glb/container_ship-v1.glb",
+                "glb_waterline_clip": 0.03,
             },
         }
 
@@ -34,11 +40,17 @@ class Command(BaseCommand):
 
         for name, data in vessel_types.items():
 
-            vessel_type, _ = VesselType.objects.get_or_create(
+            vessel_type, _ = VesselType.objects.update_or_create(
                 code=data["code"],
                 defaults={
                     "name": name,
                     "color": data["color"],
+                    "glb_static_path": data["glb_static_path"],
+                    "glb_heading_offset_degrees": 180,
+                    "glb_altitude_meters": 0,
+                    "glb_vertical_scale": 1,
+                    "glb_waterline_clip": data["glb_waterline_clip"],
+                    "glb_scale_multiplier": 1,
                     "is_active": True,
                 },
             )

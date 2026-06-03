@@ -19,6 +19,37 @@ class VesselType(models.Model):
         default="#3b82f6",
     )
 
+    glb_static_path = models.CharField(
+        max_length=255,
+        default="/static/glb/container_ship-v1.glb",
+        help_text="Static URL for this vessel type's GLB model.",
+    )
+
+    glb_heading_offset_degrees = models.FloatField(
+        default=180,
+        help_text="Degrees added to AIS heading so the GLB bow points correctly.",
+    )
+
+    glb_altitude_meters = models.FloatField(
+        default=0,
+        help_text="Model altitude above the map surface in meters.",
+    )
+
+    glb_vertical_scale = models.FloatField(
+        default=1,
+        help_text="Vertical squash/stretch for the model after orientation.",
+    )
+
+    glb_waterline_clip = models.FloatField(
+        default=0.03,
+        help_text="Normalized amount of lower hull hidden by the waterline.",
+    )
+
+    glb_scale_multiplier = models.FloatField(
+        default=1,
+        help_text="Extra size multiplier for this vessel type.",
+    )
+
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
