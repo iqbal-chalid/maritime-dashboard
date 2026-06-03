@@ -153,6 +153,11 @@ const settings = {
     trailZoomThreshold: parseFloat(document.getElementById("setting-trail-zoom").textContent),
 };
 
+const vesselModel = {
+    url: '/static/glb/container_ship-v1.glb',
+    headingOffsetRadians: Math.PI
+};
+
 let selectedVesselId = null;
 let homeBounds = null;
 const fallbackMarkers = []; 
@@ -171,7 +176,7 @@ const vessels = rawVessels.map(v => {
     if (coords && coords.length === 2) {
         let val1 = parseFloat(coords[0]);
         let val2 = parseFloat(coords[1]);
-        if (val1 < 0) {
+        if (Math.abs(val1) <= 90 && Math.abs(val2) > 90) {
             coords = [val2, val1];
         } else {
             coords = [val1, val2];
@@ -215,7 +220,7 @@ function updateStatusBar() {
     // --- ZOOM LOGIC CROSS-FADE HIERARCHY ---
     if (map.getLayer('3d-vessels-layer')) {
         const showModels = settings.modelEnabled && (currentZoom >= settings.modelZoomThreshold);
-        map.setLayoutProperty('3d-vessels-layer', 'visibility', showModels ? 'visible' : 'none');
+        customVesselLayer.visible = showModels;
         
         fallbackMarkers.forEach(m => {
             m.getElement().style.display = showModels ? 'none' : 'block';
@@ -258,49 +263,69 @@ map.on("pitch", updateStatusBar);
 
 // --- 3D MAPBOX CUSTOM LAYER ENGINE ---
 const threeDContext = {
-    vesselObjects: []
+    vesselObjects: [],
+    lightObjects: []
 };
 
 const customVesselLayer = {
     id: '3d-vessels-layer',
     type: 'custom',
     renderingMode: '3d',
+    slot: 'top',
+    visible: true,
     
     onAdd: function (map, gl) {
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.1, 1e6);
+        this.camera = new THREE.Camera();
         this.scene = new THREE.Scene();
 
         const ambientLight = new THREE.AmbientLight(0xffffff, 4.0);
         this.scene.add(ambientLight);
+        threeDContext.lightObjects.push(ambientLight);
 
         const directionalLight = new THREE.DirectionalLight(0xffffff, 3.5);
         directionalLight.position.set(0, -70, 100).normalize();
         this.scene.add(directionalLight);
+        threeDContext.lightObjects.push(directionalLight);
 
         const loader = new GLTFLoader();
         loader.load(
-            '/static/glb/container_ship-v1.glb',
+            vesselModel.url,
             (gltf) => {
                 const masterModel = gltf.scene;
 
                 masterModel.traverse((child) => {
                     if (child.isMesh) {
+                        if (child.geometry) {
+                            child.geometry.computeVertexNormals();
+                        }
+
                         child.material.depthWrite = true;
                         child.material.depthTest = true;
+                        child.material.polygonOffset = true;
+                        child.material.polygonOffsetFactor = -1;
+                        child.material.polygonOffsetUnits = -1;
+
+                        if (child.material.map) {
+                            child.material.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+                            child.material.map.needsUpdate = true;
+                        }
                     }
                 });
 
                 const box = new THREE.Box3().setFromObject(masterModel);
+                const center = box.getCenter(new THREE.Vector3());
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z);
+
+                masterModel.position.sub(center);
+                masterModel.position.y = -center.y;
                 masterModel.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
 
                 vessels.forEach((vessel) => {
-                    const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(vessel.coordinates, 0);
+                    const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(vessel.coordinates, 1);
 
-                    // Parent anchor group locked straight to map coordinates
                     const vesselGroup = new THREE.Group();
-                    vesselGroup.position.set(geodetic.x, geodetic.y, geodetic.z);
+                    vesselGroup.visible = false;
 
                     // Intermediate box container to manage model orientation adjustments 
                     const modelContainer = new THREE.Group();
@@ -317,15 +342,18 @@ const customVesselLayer = {
 
                     vesselGroup.add(modelContainer);
 
-                    // Compute clean clockwise rotation around the depth vertical axis vector [0,0,1]
-                    const headingRad = -((vessel.heading || 0) * Math.PI) / 180;
-                    const axis = new THREE.Vector3(0, 0, 1);
-                    vesselGroup.quaternion.setFromAxisAngle(axis, headingRad);
-                    
                     const fixedScaleMeters = geodetic.meterInMercatorCoordinateUnits() * settings.modelScaleMeters;
-                    vesselGroup.scale.set(fixedScaleMeters, fixedScaleMeters, fixedScaleMeters);
 
-                    vesselGroup.userData = { vesselData: vessel };
+                    vesselGroup.userData = {
+                        vesselData: vessel,
+                        transform: {
+                            translateX: geodetic.x,
+                            translateY: geodetic.y,
+                            translateZ: geodetic.z,
+                            rotateZ: vesselModel.headingOffsetRadians - ((vessel.heading || 0) * Math.PI) / 180,
+                            scale: fixedScaleMeters
+                        }
+                    };
 
                     this.scene.add(vesselGroup);
                     threeDContext.vesselObjects.push(vesselGroup);
@@ -344,23 +372,77 @@ const customVesselLayer = {
             antialias: true
         });
         this.renderer.autoClear = false;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.1;
     },
     
     render: function (gl, matrix) {
-        const m = new THREE.Matrix4().fromArray(matrix);
-        this.camera.projectionMatrix = m;
-        this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
-        this.camera.updateMatrixWorld(true);
+        if (!this.visible) {
+            return;
+        }
+
+        const projectionMatrix = new THREE.Matrix4().fromArray(matrix);
+        const visibleVessels = threeDContext.vesselObjects.filter((vesselGroup) => {
+            const transform = vesselGroup.userData.transform;
+            return Boolean(transform);
+        });
 
         this.renderer.resetState();
-        this.renderer.render(this.scene, this.camera);
+        this.renderer.clearDepth();
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+
+        visibleVessels.forEach((vesselGroup) => {
+            const transform = vesselGroup.userData.transform;
+
+            const rotationZ = new THREE.Matrix4().makeRotationAxis(
+                new THREE.Vector3(0, 0, 1),
+                transform.rotateZ
+            );
+
+            const modelMatrix = new THREE.Matrix4()
+                .makeTranslation(
+                    transform.translateX,
+                    transform.translateY,
+                    transform.translateZ
+                )
+                .scale(
+                    new THREE.Vector3(
+                        transform.scale,
+                        -transform.scale,
+                        transform.scale
+                    )
+                )
+                .multiply(rotationZ);
+
+            visibleVessels.forEach((otherVesselGroup) => {
+                otherVesselGroup.visible = otherVesselGroup === vesselGroup;
+            });
+
+            this.camera.projectionMatrix = projectionMatrix.clone().multiply(modelMatrix);
+            this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+            this.camera.updateMatrixWorld(true);
+
+            this.renderer.render(this.scene, this.camera);
+        });
+
+        visibleVessels.forEach((vesselGroup) => {
+            vesselGroup.visible = true;
+        });
+
         this.map.triggerRepaint();
     }
 };
 
 map.on("load", () => {
     map.addControl(new mapboxgl.NavigationControl(), "top-right");
-    map.setConfigProperty('basemap', 'terrain', false);
+    if (map.getConfigProperty && map.setConfigProperty) {
+        try {
+            map.setConfigProperty('basemap', 'terrain', false);
+        } catch (error) {
+            console.warn('Basemap terrain setting is not available for this style:', error);
+        }
+    }
     map.addLayer(customVesselLayer);
     
     // --- POPULATE COMPACT COMPONENT MARKERS ---
@@ -424,10 +506,7 @@ map.on("load", () => {
 
 // --- RAYCASTING INTERACTION PIPELINE ---
 map.on('click', (e) => {
-    if (map.getLayer('3d-vessels-layer')) {
-        const visibility = map.getLayoutProperty('3d-vessels-layer', 'visibility');
-        if (visibility === 'none') return;
-    }
+    if (!customVesselLayer.visible) return;
 
     const lat = e.lngLat.lat.toFixed(6);
     const lon = e.lngLat.lng.toFixed(6);
@@ -442,38 +521,32 @@ map.on('click', (e) => {
         return;
     }
     
-    if (!threeDContext.vesselObjects.length) return;
+    const pickRadiusPixels = 36;
+    let nearestVessel = null;
+    let nearestDistance = Infinity;
 
-    const canvas = map.getCanvas();
-    const mouse = new THREE.Vector2(
-        (e.point.x / canvas.clientWidth) * 2 - 1,
-        -(e.point.y / canvas.clientHeight) * 2 + 1
-    );
+    vessels.forEach((vessel) => {
+        const projected = map.project(vessel.coordinates);
+        const distance = Math.hypot(projected.x - e.point.x, projected.y - e.point.y);
 
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(mouse, customVesselLayer.camera);
-    const intersects = raycaster.intersectObjects(threeDContext.vesselObjects, true);
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearestVessel = vessel;
+        }
+    });
 
-    if (intersects.length > 0) {
-        let target = intersects[0].object;
-        while (target && !target.userData.vesselData) {
-            target = target.parent;
+    if (nearestVessel && nearestDistance <= pickRadiusPixels) {
+        const vesselId = nearestVessel.mmsi || nearestVessel.name;
+
+        if (selectedVesselId === vesselId && !vesselPanel.classList.contains("hidden")) {
+            vesselPanel.classList.add("hidden");
+            selectedVesselId = null;
+            return;
         }
 
-        if (target && target.userData.vesselData) {
-            const vessel = target.userData.vesselData;
-            const vesselId = vessel.mmsi || vessel.name;
-
-            if (selectedVesselId === vesselId && !vesselPanel.classList.contains("hidden")) {
-                vesselPanel.classList.add("hidden");
-                selectedVesselId = null;
-                return;
-            }
-
-            selectedVesselId = vesselId;
-            vesselPanel.classList.remove("hidden");
-            showVessel(vessel);
-        }
+        selectedVesselId = vesselId;
+        vesselPanel.classList.remove("hidden");
+        showVessel(nearestVessel);
     }
 });
 
