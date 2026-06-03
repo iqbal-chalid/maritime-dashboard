@@ -155,7 +155,10 @@ const settings = {
 
 const vesselModel = {
     url: '/static/glb/container_ship-v1.glb',
-    headingOffsetRadians: Math.PI
+    headingOffsetRadians: Math.PI,
+    altitudeMeters: 0,
+    verticalScale: 1,
+    waterlineClip: 0.03
 };
 
 let selectedVesselId = null;
@@ -292,6 +295,10 @@ const customVesselLayer = {
             vesselModel.url,
             (gltf) => {
                 const masterModel = gltf.scene;
+                const waterlinePlane = new THREE.Plane(
+                    new THREE.Vector3(0, 0, 1),
+                    vesselModel.waterlineClip
+                );
 
                 masterModel.traverse((child) => {
                     if (child.isMesh) {
@@ -304,6 +311,9 @@ const customVesselLayer = {
                         child.material.polygonOffset = true;
                         child.material.polygonOffsetFactor = -1;
                         child.material.polygonOffsetUnits = -1;
+                        child.material.clippingPlanes = [waterlinePlane];
+                        child.material.clipIntersection = false;
+                        child.material.needsUpdate = true;
 
                         if (child.material.map) {
                             child.material.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -322,7 +332,10 @@ const customVesselLayer = {
                 masterModel.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
 
                 vessels.forEach((vessel) => {
-                    const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(vessel.coordinates, 1);
+                    const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(
+                        vessel.coordinates,
+                        vesselModel.altitudeMeters
+                    );
 
                     const vesselGroup = new THREE.Group();
                     vesselGroup.visible = false;
@@ -334,6 +347,7 @@ const customVesselLayer = {
 
                     // Lay child hull flat on the water surface
                     modelContainer.rotation.x = Math.PI / 2;
+                    modelContainer.scale.y = vesselModel.verticalScale;
                     
                     // --- ⚙️ 180 DEGREE HORIZONTAL FLIP ---
                     // Shifted from positive to negative radians (-Math.PI / 2) to correct the
@@ -375,6 +389,7 @@ const customVesselLayer = {
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.1;
+        this.renderer.localClippingEnabled = true;
     },
     
     render: function (gl, matrix) {
