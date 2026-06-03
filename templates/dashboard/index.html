@@ -156,6 +156,9 @@ const settings = {
 const defaultVesselModel = {
     url: '/static/glb/container_ship-v1.glb',
     headingOffsetRadians: Math.PI,
+    rotationXRadians: Math.PI / 2,
+    rotationYRadians: -Math.PI / 2,
+    rotationZRadians: 0,
     altitudeMeters: 0,
     verticalScale: 1,
     waterlineClip: 0.03,
@@ -176,6 +179,24 @@ function getVesselModelConfig(vessel) {
             numberOrDefault(
                 vesselType.glb_heading_offset_degrees,
                 defaultVesselModel.headingOffsetRadians * 180 / Math.PI
+            ) * Math.PI
+        ) / 180,
+        rotationXRadians: (
+            numberOrDefault(
+                vesselType.glb_rotation_x_degrees,
+                defaultVesselModel.rotationXRadians * 180 / Math.PI
+            ) * Math.PI
+        ) / 180,
+        rotationYRadians: (
+            numberOrDefault(
+                vesselType.glb_rotation_y_degrees,
+                defaultVesselModel.rotationYRadians * 180 / Math.PI
+            ) * Math.PI
+        ) / 180,
+        rotationZRadians: (
+            numberOrDefault(
+                vesselType.glb_rotation_z_degrees,
+                defaultVesselModel.rotationZRadians * 180 / Math.PI
             ) * Math.PI
         ) / 180,
         altitudeMeters: numberOrDefault(
@@ -406,16 +427,16 @@ const customVesselLayer = {
                             child.material.needsUpdate = true;
                         }
                     });
+                    instanceModel.rotation.order = 'XYZ';
+                    instanceModel.rotation.set(
+                        modelConfig.rotationXRadians,
+                        modelConfig.rotationYRadians,
+                        modelConfig.rotationZRadians
+                    );
+                    instanceModel.updateMatrix();
                     modelContainer.add(instanceModel);
 
-                    // Lay child hull flat on the water surface
-                    modelContainer.rotation.x = Math.PI / 2;
                     modelContainer.scale.y = modelConfig.verticalScale;
-                    
-                    // --- ⚙️ 180 DEGREE HORIZONTAL FLIP ---
-                    // Shifted from positive to negative radians (-Math.PI / 2) to correct the
-                    // backward asset tracking direction over the custom map layers.
-                    modelContainer.rotation.y = -Math.PI / 2; 
 
                     vesselGroup.add(modelContainer);
 

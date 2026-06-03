@@ -35,6 +35,9 @@ class VesselTypeAdmin(admin.ModelAdmin):
                 "fields": (
                     "glb_static_path",
                     "glb_heading_offset_degrees",
+                    "glb_rotation_x_degrees",
+                    "glb_rotation_y_degrees",
+                    "glb_rotation_z_degrees",
                     "glb_altitude_meters",
                     "glb_vertical_scale",
                     "glb_waterline_clip",

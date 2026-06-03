@@ -30,6 +30,21 @@ class VesselType(models.Model):
         help_text="Degrees added to AIS heading so the GLB bow points correctly.",
     )
 
+    glb_rotation_x_degrees = models.FloatField(
+        default=90,
+        help_text="Model-local X rotation applied before map heading.",
+    )
+
+    glb_rotation_y_degrees = models.FloatField(
+        default=-90,
+        help_text="Model-local Y rotation applied before map heading.",
+    )
+
+    glb_rotation_z_degrees = models.FloatField(
+        default=0,
+        help_text="Model-local Z rotation applied before map heading.",
+    )
+
     glb_altitude_meters = models.FloatField(
         default=0,
         help_text="Model altitude above the map surface in meters.",

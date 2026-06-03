@@ -49,6 +49,9 @@ def dashboard_view(request):
                         "glb_heading_offset_degrees": (
                             vessel_type.glb_heading_offset_degrees
                         ),
+                        "glb_rotation_x_degrees": vessel_type.glb_rotation_x_degrees,
+                        "glb_rotation_y_degrees": vessel_type.glb_rotation_y_degrees,
+                        "glb_rotation_z_degrees": vessel_type.glb_rotation_z_degrees,
                         "glb_altitude_meters": vessel_type.glb_altitude_meters,
                         "glb_vertical_scale": vessel_type.glb_vertical_scale,
                         "glb_waterline_clip": vessel_type.glb_waterline_clip,
