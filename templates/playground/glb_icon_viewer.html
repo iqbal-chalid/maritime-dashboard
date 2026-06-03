@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>MapLibre GLB Viewer</title>
+        <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            html, body, #map {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+        </style>
+        <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.166.1/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.166.1/examples/jsm/"
+        }
+    }
+        </script>
+    </head>
+    <body>
+        <div>
+            <div id="map" style="width:100%;height:500px;"></div>
+            <div style="width:100px;background-color: orange;width:100%;">Statusbar</div>
+        </div>
+        <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+        <script type="module">
+
+            import * as THREE from 'three';
+            import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+            // 1. Target Location Points
+            const modelOrigin = [106.8456, -6.2088]; // [Lng, Lat]
+            const modelAltitude = 0;
+            const modelAsGeodetic = maplibregl.MercatorCoordinate.fromLngLat(modelOrigin, modelAltitude);
+
+            // 2. Map Translation & Transformation configuration properties
+            const modelTransform = {
+                translateX: modelAsGeodetic.x,
+                translateY: modelAsGeodetic.y,
+                translateZ: modelAsGeodetic.z,
+                rotateX: Math.PI / 2, // Standing vertical transformation onto the ground layout
+                rotateY: 0,           // NORTH OFFSET: Change this (e.g. Math.PI) if your raw shoe asset faces sideways
+                rotateZ: 0,
+                // Convert 1-unit bounds into web mercator scale (~15 meters relative sizing)
+                scale: modelAsGeodetic.meterInMercatorCoordinateUnits() * 15 
+            };
+
+            const map = new maplibregl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    sources: {
+                        // FIX: Using CartoDB basemap raster tiles because they support explicit CORS credentials for WebGL contexts
+                        'carto-tiles': {
+                            type: 'raster',
+                            tiles: [
+                                'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+                                'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+                                'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'
+                            ],
+                            tileSize: 256,
+                            attribution: '© OpenStreetMap contributors, © CARTO'
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'carto-layer',
+                            type: 'raster',
+                            source: 'carto-tiles'
+                        }
+                    ]
+                },
+                center: modelOrigin,
+                zoom: 19,
+                pitch: 60,
+                bearing: 0
+            });
+
+            map.addControl(new maplibregl.NavigationControl());
+
+            // 3. MapLibre Custom WebGL 3D Layer specification
+            const threeDModelLayer = {
+                id: '3d-shoe-layer',
+                type: 'custom',
+                renderingMode: '3d',
+                
+                onAdd: function (map, gl) {
+                    this.camera = new THREE.Camera();
+                    this.scene = new THREE.Scene();
+
+                    // Scene lighting setup
+                    const ambientLight = new THREE.AmbientLight(0xffffff, 3.5);
+                    this.scene.add(ambientLight);
+
+                    const directionalLight = new THREE.DirectionalLight(0xffffff, 4);
+                    directionalLight.position.set(0, -70, 100).normalize();
+                    this.scene.add(directionalLight);
+
+                    // GLTF Loading Execution
+                    const loader = new GLTFLoader();
+                    loader.load(
+                        '/static/glb/container_ship-v1.glb',
+                        (gltf) => {
+                            const model = gltf.scene;
+                            this.scene.add(model);
+
+                            // Re-center model asset bounds internally around center vector point
+                            const box = new THREE.Box3().setFromObject(model);
+                            const center = box.getCenter(new THREE.Vector3());
+                            const size = box.getSize(new THREE.Vector3());
+                            
+                            model.position.sub(center);
+
+                            // Flatten out lower coordinates so it rests cleanly on floor base grid elevation
+                            model.position.y = -center.y; 
+
+                            // Rescale to clear reference box boundaries
+                            const maxDim = Math.max(size.x, size.y, size.z);
+                            model.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
+                            
+                            console.log("Shoe model initialized inside map viewport engine context canvas.");
+                        },
+                        undefined,
+                        (error) => console.error('Error loading GLB:', error)
+                    );
+
+                    this.map = map;
+
+                    // Sync with existing context canvas parameters
+                    this.renderer = new THREE.WebGLRenderer({
+                        canvas: map.getCanvas(),
+                        context: gl,
+                        antialias: true
+                    });
+
+                    this.renderer.autoClear = false;
+                },
+                
+                render: function (gl, args) {
+                    // Construct matrix operations
+                    const rotationX = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), modelTransform.rotateX);
+                    const rotationY = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, 1, 0), modelTransform.rotateY);
+                    const rotationZ = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, 0, 1), modelTransform.rotateZ);
+
+                    // MapLibre v5 standard extraction matrix pathway:
+                    const projectionMatrixSource = args.defaultProjectionData.mainMatrix;
+                    
+                    const m = new THREE.Matrix4().fromArray(projectionMatrixSource);
+                    const l = new THREE.Matrix4()
+                        .makeTranslation(
+                            modelTransform.translateX,
+                            modelTransform.translateY,
+                            modelTransform.translateZ
+                        )
+                        .scale(
+                            new THREE.Vector3(
+                                modelTransform.scale,
+                                -modelTransform.scale, // Invert Web Mercator layout axis values
+                                modelTransform.scale
+                            )
+                        )
+                        .multiply(rotationX)
+                        .multiply(rotationY)
+                        .multiply(rotationZ);
+
+                    // Bind projections together directly onto the core camera instance matrices
+                    this.camera.projectionMatrix = m.multiply(l);
+                    this.renderer.resetState();
+                    this.renderer.render(this.scene, this.camera);
+                    this.map.triggerRepaint();
+                }
+            };
+
+            map.on('style.load', () => {
+                map.addLayer(threeDModelLayer);
+            });
+
+            map.on('load', () => {
+
+                // Register image
+                map.loadImage('/static/map_icons/arrow.png', (error, image) => {
+                    if (error) throw error;
+                    map.addImage('ship-icon', image);
+                });
+
+                // Add source
+                map.addSource('vessels-source', {
+                    type: 'geojson',
+                    data: {
+                        type: 'FeatureCollection',
+                        features: [
+                            {
+                                type: 'Feature',
+                                geometry: {
+                                    type: 'Point',
+                                    coordinates: [106.756199, -6.073427]
+                                },
+                                properties: {
+                                    heading: 0 // Pass rotation data down into data properties dynamically
+                                }
+                            }
+                        ]
+                    }
+                });
+
+                // Add layer
+                map.addLayer({
+                    id: 'vessels-layer',
+                    type: 'symbol',
+                    source: 'vessels-source',
+                    layout: {
+                        'icon-image': 'ship-icon', // Calls the string registered in map.addImage()
+                        'icon-size': 2.75,
+                        'icon-allow-overlap': true, // Keeps icons visible even if they cluster close together
+                        
+                        // Dynamic rotation: reads the property field from each geojson entry!
+                        'icon-rotate': ['get', 'heading'], 
+                        'icon-rotation-alignment': 'map' 
+                    }
+                });
+
+            });
+        </script>
+    </body>
+</html>
