@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "apps.dashboard",
     "apps.vessels",
     "apps.alert",
+    "apps.accounts",
     "apps.playground",
 ]
 
@@ -106,3 +107,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 MAPBOX_ACCESS_TOKEN = os.getenv("MAPBOX_ACCESS_TOKEN", "")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTH_USER_MODEL = "accounts.User"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"

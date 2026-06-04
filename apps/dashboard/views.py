@@ -1,9 +1,11 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 
 from apps.dashboard.models import DashboardSetting
 from apps.vessels.models import Vessel
 
 
+@login_required
 def dashboard_view(request):
 
     dashboard_setting, _ = DashboardSetting.objects.get_or_create(

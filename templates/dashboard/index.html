@@ -43,7 +43,7 @@
                 <!-- Warning Alerts Trigger Pill -->
                 <button id="btn-alerts" class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md bg-amber-950/20 hover:bg-amber-950/40 border border-amber-500/10 hover:border-amber-500/20 text-amber-400 transition-all duration-200 focus:outline-none cursor-pointer">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)] animate-pulse"></span>
-                    <span>Alerts</span>
+                    <span>Warning</span>
                     <span id="alert-count" class="px-1 text-[10px] bg-amber-500/20 border border-amber-500/30 text-amber-200 rounded font-bold">
                         0
                     </span>
@@ -88,6 +88,34 @@
                     </svg>
                     <span>Layers</span>
                 </button>
+                <div class="relative">
+                    <button id="btn-user-menu" class="flex items-center gap-2 px-3 py-1 rounded-md text-[11px]
+               bg-slate-950/40 border border-slate-800
+               text-slate-300 hover:text-slate-100
+               hover:bg-slate-900/70 transition-all">
+                        <span>👤</span>
+                        <span>{{ request.user.username }}</span>
+                        <span class="text-[9px] text-slate-500">▼</span>
+                    </button>
+                    <div id="user-menu" class="hidden absolute right-0 top-9 w-36 rounded-lg
+               bg-slate-950/90 backdrop-blur-md
+               border border-slate-800
+               shadow-2xl z-50">
+                        <div class="p-1">
+                            <button class="w-full text-left px-3 py-2 text-[11px]
+                       text-slate-300 hover:bg-slate-900 rounded">
+                                Profile
+                            </button>
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="w-full text-left px-3 py-2 text-[11px]
+                           text-red-400 hover:bg-red-950/30 rounded">
+                                    Logout
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -419,6 +447,35 @@ const defaultVesselModel = {
     scaleMultiplier: 1
 };
 
+function timeAgo(dateString) {
+
+    const now = new Date();
+    const date = new Date(dateString);
+
+    const seconds =
+        Math.floor((now - date) / 1000);
+
+    if (seconds < 60)
+        return `${seconds}s ago`;
+
+    const minutes =
+        Math.floor(seconds / 60);
+
+    if (minutes < 60)
+        return `${minutes}m ago`;
+
+    const hours =
+        Math.floor(minutes / 60);
+
+    if (hours < 24)
+        return `${hours}h ago`;
+
+    const days =
+        Math.floor(hours / 24);
+
+    return `${days}d ago`;
+}
+
 function updateLastRefreshTime() {
     document.getElementById(
         "last-update-time"
@@ -611,9 +668,20 @@ function renderAlerts() {
         target.insertAdjacentHTML(
             "beforeend",
             `
-            <div class="p-3 rounded-lg">
-                <div>${alert.title}</div>
-                <div>${alert.message}</div>
+            <div class="p-3 rounded-lg border border-slate-800 bg-slate-900/30">
+                <div class="flex justify-between items-start mb-1">
+                    <div class="font-semibold text-slate-100">
+                        ${alert.title}
+                    </div>
+
+                    <div class="text-[10px] text-slate-500">
+                        ${timeAgo(alert.created_at)}
+                    </div>
+                </div>
+
+                <div class="text-[11px] text-slate-400">
+                    ${alert.message}
+                </div>
             </div>
             `
         );
@@ -988,7 +1056,7 @@ document.getElementById("btn-critical").addEventListener("click", (e) => {
     e.stopPropagation();
     
     // Setup Context Header and isolate lists
-    alertsPanelTitle.innerHTML = `<span class="text-red-500 font-black">🔴</span> Critical Operations`;
+    alertsPanelTitle.innerHTML = `<span class="text-red-500 font-black">🔴</span> Critical Alerts`;
     criticalList.classList.remove("hidden");
     warningList.classList.add("hidden");
     
@@ -999,7 +1067,7 @@ document.getElementById("btn-alerts").addEventListener("click", (e) => {
     e.stopPropagation();
     
     // Setup Context Header and isolate lists
-    alertsPanelTitle.innerHTML = `<span class="text-amber-500 font-black">🟡</span> System Warnings`;
+    alertsPanelTitle.innerHTML = `<span class="text-amber-500 font-black">🟡</span> Warning Alerts`;
     warningList.classList.remove("hidden");
     criticalList.classList.add("hidden");
     
@@ -1038,6 +1106,24 @@ map.on("dragstart", () => {
 
 map.on("dragend", () => {
     map.getCanvas().style.cursor = "default";
+});
+
+const userMenuBtn =
+    document.getElementById("btn-user-menu");
+
+const userMenu =
+    document.getElementById("user-menu");
+
+userMenuBtn.addEventListener("click", (e) => {
+
+    e.stopPropagation();
+
+    userMenu.classList.toggle("hidden");
+});
+
+document.addEventListener("click", () => {
+
+    userMenu.classList.add("hidden");
 });
 </script>
 <style>

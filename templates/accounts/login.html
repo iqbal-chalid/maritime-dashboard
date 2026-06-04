@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Maritime OS Login</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+    </head>
+    <body class="bg-slate-950 min-h-screen flex items-center justify-center">
+        <!DOCTYPE html>
+        <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Maritime OS Login</title>
+                ```
+                <script src="https://cdn.tailwindcss.com"></script>
+                ```
+            </head>
+            <body class="bg-slate-950 min-h-screen flex items-center justify-center">
+                <div class="w-full max-w-sm">
+                    <!-- Brand -->
+                    <div class="mb-6 text-center">
+                        <div class="flex justify-center mb-4">
+                            <div class="w-16 h-16 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-xl">
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="40"
+                                    height="40"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                    class="text-sky-400"
+                                >
+                                    <path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm1 4h-2v4H7v2h4v5.071c-3.12-.435-5.5-3.102-5.5-6.321h-2c0 4.204 3.143 7.695 7.25 8.176V22h2v-1.074c4.107-.48 7.25-3.972 7.25-8.176h-2c0 3.219-2.38 5.886-5.5 6.32V14h4v-2h-4V8z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h1 class="text-2xl font-bold tracking-wide text-sky-400">
+                            Maritime OS
+                        </h1>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Vessel Monitoring Dashboard
+                        </p>
+                    </div>
+                    <!-- Login Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6">
+                        <h2 class="text-lg font-semibold text-white mb-5">
+                            Sign In
+                        </h2>
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-4">
+                                <label class="block text-xs font-medium text-slate-400 mb-2">
+                                    Username
+                                </label>
+                                <input
+                                    type="text"
+                                    name="username"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
+                                    required
+                                >
+                            </div>
+                            <div class="mb-5">
+                                <label class="block text-xs font-medium text-slate-400 mb-2">
+                                    Password
+                                </label>
+                                <input
+                                    type="password"
+                                    name="password"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
+                                    required
+                                >
+                            </div>
+                            {% if form.errors %}
+                            <div class="mb-4 text-xs text-red-400">
+                                Invalid username or password.
+                            </div>
+                            {% endif %}
+                            <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium py-2 rounded-lg transition">
+                                Sign In
+                            </button>
+                        </form>
+                    </div>
+                    <div class="mt-4 text-center text-[11px] text-slate-600">
+                        Maritime Operations Platform
+                    </div>
+                </div>
+            </body>
+        </html>
+    </body>
+</html>
