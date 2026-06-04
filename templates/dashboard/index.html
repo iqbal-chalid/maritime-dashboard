@@ -238,7 +238,7 @@
                 <span id="bearing-display" class="text-slate-100 font-bold w-8 text-right text-xs tracking-normal">-</span>
             </div>
             <!-- Highly Visible Bold Compass UI Element -->
-            <div id="compass-icon" class="transition-transform duration-100 ease-out shrink-0 w-[26px] h-[26px] flex items-center justify-center bg-slate-950 border-2 border-slate-400 hover:border-sky-400 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-pointer focus:outline-none" aria-label="Recenter heading to North">
+            <div id="compass-icon" class="transition-transform duration-100 ease-out shrink-0 w-[34px] h-[34px] flex items-center justify-center bg-slate-950 border-2 border-slate-400 hover:border-sky-400 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-pointer focus:outline-none" aria-label="Recenter heading to North">
                 <svg viewBox="0 0 200 200" class="w-[18px] h-[18px]">
                     <circle
                         cx="100"
@@ -287,9 +287,47 @@
         <!-- Right Side: Fleet Metrics & Actions -->
         <div class="flex items-center gap-3">
             <div class="flex items-center gap-2 px-2 py-0.5 rounded bg-sky-950/20 border border-sky-900/30 text-sky-400 font-sans font-medium">
-                <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
-                <span>Active Fleets:</span>
-                <span id="status-vessel-count" class="font-bold">0</span>
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950/20 border border-emerald-900/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>ONLINE</span>
+                    </div>
+                    <div class="flex items-center gap-1 px-2 py-0.5 rounded bg-sky-950/20 border border-sky-900/30">
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="url(#trackingGradient)"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="shrink-0"
+                        >
+                            <defs>
+                                <linearGradient
+                                    id="trackingGradient"
+                                    x1="0%"
+                                    y1="0%"
+                                    x2="100%"
+                                    y2="100%"
+                                >
+                                    <stop offset="0%" stop-color="#34d399"/>
+                                    <stop offset="100%" stop-color="#38bdf8"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M12 3L19 19L12 15L5 19L12 3Z"/>
+                        </svg>
+                        <span id="status-vessel-count" class="text-slate-100 font-medium">
+                            0
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900/40 border border-slate-800/40">
+                        <span>🕒</span>
+                        <span id="last-update-time">--:--:--</span>
+                    </div>
+                </div>
             </div>
             <div class="h-4 w-[1px] bg-slate-800/80"></div>
             <button
@@ -381,6 +419,13 @@ const defaultVesselModel = {
     scaleMultiplier: 1
 };
 
+function updateLastRefreshTime() {
+    document.getElementById(
+        "last-update-time"
+    ).innerText =
+        new Date().toLocaleTimeString();
+}
+
 function numberOrDefault(value, fallback) {
     const parsed = parseFloat(value);
     return Number.isFinite(parsed) ? parsed : fallback;
@@ -451,6 +496,8 @@ async function loadVessels() {
     document.getElementById(
         "status-vessel-count"
     ).innerText = vessels.length;
+
+    updateLastRefreshTime();
 }
 
 document.getElementById("status-vessel-count").innerText = 0;
@@ -983,6 +1030,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAlerts();
 
     setInterval(loadAlerts, 5000);
+});
+
+map.on("dragstart", () => {
+    map.getCanvas().style.cursor = "grabbing";
+});
+
+map.on("dragend", () => {
+    map.getCanvas().style.cursor = "default";
 });
 </script>
 <style>
