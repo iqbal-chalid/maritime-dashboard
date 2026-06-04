@@ -15,83 +15,154 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
 
-        vessel_types = {
-            "Cargo": {
-                "code": "cargo",
-                "color": "#3b82f6",
-                "glb_static_path": "/static/glb/dutch_ship-v2.glb",
-                "glb_waterline_clip": 0.03,
-            },
-            "Bulk Carrier": {
-                "code": "bulk-carrier",
-                "color": "#8b5cf6",
-                "glb_static_path": "/static/glb/dutch_ship-v1.glb",
-                "glb_waterline_clip": 0.04,
-            },
-            "Container": {
-                "code": "container",
-                "color": "#10b981",
+        glb_presets = [
+            {
+                "name": "Container Ship",
                 "glb_static_path": "/static/glb/container_ship-v1.glb",
-                "glb_waterline_clip": 0.03,
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.03,
+                "scale_multiplier": 1,
             },
-        }
+            {
+                "name": "Dutch Ship",
+                "glb_static_path": "/static/glb/dutch_ship-v2.glb",
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.04,
+                "scale_multiplier": 1,
+            },
+            {
+                "name": "Animated Yacht",
+                "glb_static_path": "/static/glb/animated_yacht-v1.glb",
+                "rotation": (0, 0, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.01,
+                "scale_multiplier": 0.85,
+            },
+            {
+                "name": "Animated Yacht Raw",
+                "glb_static_path": "/static/glb/animated_yacht.glb",
+                "rotation": (0, 0, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.01,
+                "scale_multiplier": 0.85,
+            },
+            {
+                "name": "Trawler",
+                "glb_static_path": "/static/glb/trawler-v1.glb",
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.02,
+                "scale_multiplier": 0.9,
+            },
+            {
+                "name": "Trawler Raw",
+                "glb_static_path": "/static/glb/trawler.glb",
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.02,
+                "scale_multiplier": 0.9,
+            },
+            {
+                "name": "Viking Ship",
+                "glb_static_path": "/static/glb/viking_ship.glb",
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.025,
+                "scale_multiplier": 0.9,
+            },
+            {
+                "name": "Fishing Ship",
+                "glb_static_path": "/static/glb/fishing_ship_game-ready_asset.glb",
+                "rotation": (90, -90, 0),
+                "heading_offset": 180,
+                "waterline_clip": 0.03,
+                "scale_multiplier": 0.8,
+            },
+        ]
+
+        colors = [
+            "#3b82f6",
+            "#8b5cf6",
+            "#10b981",
+            "#f97316",
+            "#06b6d4",
+            "#eab308",
+            "#ec4899",
+            "#22c55e",
+            "#6366f1",
+            "#ef4444",
+        ]
+
+        vessel_types = []
+
+        for index in range(20):
+            preset = glb_presets[index % len(glb_presets)]
+            rotation_x, rotation_y, rotation_z = preset["rotation"]
+
+            vessel_types.append(
+                {
+                    "name": f"Demo Type {index + 1:02d} - {preset['name']}",
+                    "code": f"demo-type-{index + 1:02d}",
+                    "color": colors[index % len(colors)],
+                    "glb_static_path": preset["glb_static_path"],
+                    "glb_heading_offset_degrees": preset["heading_offset"],
+                    "glb_rotation_x_degrees": rotation_x,
+                    "glb_rotation_y_degrees": rotation_y,
+                    "glb_rotation_z_degrees": rotation_z,
+                    "glb_altitude_meters": 0,
+                    "glb_vertical_scale": 1,
+                    "glb_waterline_clip": preset["waterline_clip"],
+                    "glb_scale_multiplier": preset["scale_multiplier"],
+                }
+            )
 
         vessel_type_map = {}
 
-        for name, data in vessel_types.items():
+        for data in vessel_types:
 
             vessel_type, _ = VesselType.objects.update_or_create(
                 code=data["code"],
                 defaults={
-                    "name": name,
+                    "name": data["name"],
                     "color": data["color"],
                     "glb_static_path": data["glb_static_path"],
-                    "glb_heading_offset_degrees": 180,
-                    "glb_rotation_x_degrees": 90,
-                    "glb_rotation_y_degrees": -90,
-                    "glb_rotation_z_degrees": 0,
-                    "glb_altitude_meters": 0,
-                    "glb_vertical_scale": 1,
+                    "glb_heading_offset_degrees": data["glb_heading_offset_degrees"],
+                    "glb_rotation_x_degrees": data["glb_rotation_x_degrees"],
+                    "glb_rotation_y_degrees": data["glb_rotation_y_degrees"],
+                    "glb_rotation_z_degrees": data["glb_rotation_z_degrees"],
+                    "glb_altitude_meters": data["glb_altitude_meters"],
+                    "glb_vertical_scale": data["glb_vertical_scale"],
                     "glb_waterline_clip": data["glb_waterline_clip"],
-                    "glb_scale_multiplier": 1,
+                    "glb_scale_multiplier": data["glb_scale_multiplier"],
                     "is_active": True,
                 },
             )
 
-            vessel_type_map[name] = vessel_type
+            vessel_type_map[data["name"]] = vessel_type
 
-        vessels_data = [
-            {
-                "mmsi": "525015000",
-                "name": "MV Jakarta Star",
-                "vessel_type": "Cargo",
-                "destination": "Tanjung Priok",
-                "lat": -6.055,
-                "lng": 106.765,
-                "speed": 12.4,
-                "heading": 45,
-            },
-            {
-                "mmsi": "525015001",
-                "name": "MV Sunda Trader",
-                "vessel_type": "Bulk Carrier",
-                "destination": "Merak",
-                "lat": -6.045,
-                "lng": 106.790,
-                "speed": 8.2,
-                "heading": 135,
-            },
-            {
-                "mmsi": "525015002",
-                "name": "MV Nusantara",
-                "vessel_type": "Container",
-                "destination": "Singapore",
-                "lat": -6.060,
-                "lng": 106.815,
-                "speed": 15.1,
-                "heading": 270,
-            },
-        ]
+        base_lat = -6.088235
+        base_lng = 106.781388
+        headings = [0, 25, 45, 70, 90, 120, 145, 180, 210, 235, 270, 300, 330]
+        vessels_data = []
+
+        for index, data in enumerate(vessel_types):
+            row = index // 5
+            col = index % 5
+
+            vessels_data.append(
+                {
+                    "mmsi": f"525015{index:03d}",
+                    "name": f"Demo Vessel {index + 1:02d}",
+                    "vessel_type": data["name"],
+                    "destination": "Demo Anchorage",
+                    "lat": base_lat + ((row - 1.5) * 0.009),
+                    "lng": base_lng + ((col - 2) * 0.014),
+                    "speed": 6 + (index % 8) * 1.3,
+                    "heading": headings[index % len(headings)],
+                }
+            )
 
         for vessel_data in vessels_data:
 

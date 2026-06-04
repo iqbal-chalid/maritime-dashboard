@@ -221,6 +221,7 @@ function getVesselModelConfig(vessel) {
 let selectedVesselId = null;
 let homeBounds = null;
 const fallbackMarkers = []; 
+const vesselLabelMarkers = [];
 
 let homeCamera = {
     center: null,
@@ -572,6 +573,47 @@ map.on("load", () => {
         .addTo(map);
 
         fallbackMarkers.push(mapboxMarker);
+
+        const labelEl = document.createElement('button');
+        labelEl.type = 'button';
+        labelEl.className = 'vessel-name-label';
+        labelEl.innerText = vessel.name || vessel.mmsi || 'Unnamed Vessel';
+        labelEl.style.cssText = `
+            max-width: 170px;
+            padding: 3px 7px;
+            border: 1px solid rgba(15, 23, 42, 0.35);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.88);
+            color: #0f172a;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+            pointer-events: auto;
+        `;
+
+        labelEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            vesselPanel.classList.remove("hidden");
+            selectedVesselId = vessel.mmsi || vessel.name;
+            showVessel(vessel);
+        });
+
+        const labelMarker = new mapboxgl.Marker({
+            element: labelEl,
+            anchor: 'bottom',
+            offset: [0, -18],
+            rotationAlignment: 'viewport',
+            pitchAlignment: 'viewport'
+        })
+        .setLngLat(vessel.coordinates)
+        .addTo(map);
+
+        vesselLabelMarkers.push(labelMarker);
     });
 
     updateStatusBar();

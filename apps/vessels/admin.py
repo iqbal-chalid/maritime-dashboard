@@ -5,6 +5,11 @@ from .models import Vessel, VesselPosition, VesselType
 
 @admin.register(VesselType)
 class VesselTypeAdmin(admin.ModelAdmin):
+    actions = (
+        "set_active",
+        "set_not_active",
+    )
+
     list_display = (
         "name",
         "code",
@@ -54,9 +59,30 @@ class VesselTypeAdmin(admin.ModelAdmin):
 
     ordering = ("name",)
 
+    @admin.action(description="Set selected vessel types active")
+    def set_active(self, request, queryset):
+        updated_count = queryset.update(is_active=True)
+        self.message_user(
+            request,
+            f"{updated_count} vessel type(s) marked active.",
+        )
+
+    @admin.action(description="Set selected vessel types not active")
+    def set_not_active(self, request, queryset):
+        updated_count = queryset.update(is_active=False)
+        self.message_user(
+            request,
+            f"{updated_count} vessel type(s) marked not active.",
+        )
+
 
 @admin.register(Vessel)
 class VesselAdmin(admin.ModelAdmin):
+    actions = (
+        "set_active",
+        "set_not_active",
+    )
+
     list_display = (
         "name",
         "mmsi",
@@ -66,11 +92,32 @@ class VesselAdmin(admin.ModelAdmin):
         "is_active",
     )
 
+    list_filter = (
+        "is_active",
+        "vessel_type",
+    )
+
     search_fields = (
         "name",
         "mmsi",
         "imo",
     )
+
+    @admin.action(description="Set selected vessels active")
+    def set_active(self, request, queryset):
+        updated_count = queryset.update(is_active=True)
+        self.message_user(
+            request,
+            f"{updated_count} vessel(s) marked active.",
+        )
+
+    @admin.action(description="Set selected vessels not active")
+    def set_not_active(self, request, queryset):
+        updated_count = queryset.update(is_active=False)
+        self.message_user(
+            request,
+            f"{updated_count} vessel(s) marked not active.",
+        )
 
 
 @admin.register(VesselPosition)

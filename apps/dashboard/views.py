@@ -15,7 +15,10 @@ def dashboard_view(request):
         },
     )
 
-    vessels = Vessel.objects.filter(is_active=True).select_related("vessel_type")
+    vessels = Vessel.objects.filter(
+        is_active=True,
+        vessel_type__is_active=True,
+    ).select_related("vessel_type")
 
     vessel_data = []
 
