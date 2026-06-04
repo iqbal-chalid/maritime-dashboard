@@ -84,6 +84,7 @@ logs/
 
 # IQBAL
 *.bat
+*.zip
 
 # Temporary files
 *.tmp
