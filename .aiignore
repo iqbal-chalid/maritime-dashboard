@@ -1,0 +1,17 @@
+# AI-specific exclusions
+
+venv/
+media/
+static/
+db.sqlite3
+.git/
+__pycache__/
+migrations/
+
+*.glb
+*.fbx
+*.blend
+
+
+tmp_rotation_migration.sqlite3
+tmp_rotation_migration.sqlite3-journal
