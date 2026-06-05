@@ -31,3 +31,17 @@ class DashboardSetting(models.Model):
 
     def __str__(self):
         return "Dashboard Settings"
+
+
+class LocationBookmark(models.Model):
+    name = models.CharField(max_length=100)
+
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+
+    zoom = models.FloatField(default=11)
+    pitch = models.FloatField(default=0)
+    bearing = models.FloatField(default=0)
+
+    display_order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)

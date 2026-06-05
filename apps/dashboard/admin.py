@@ -1,5 +1,59 @@
 from django.contrib import admin
 from .models import DashboardSetting
+from .models import LocationBookmark
+
+
+@admin.register(LocationBookmark)
+class LocationBookmarkAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "latitude",
+        "longitude",
+        "zoom",
+        "pitch",
+        "bearing",
+        "display_order",
+        "is_active",
+    )
+
+    list_filter = ("is_active",)
+
+    search_fields = ("name",)
+
+    list_editable = (
+        "display_order",
+        "is_active",
+    )
+
+    ordering = (
+        "display_order",
+        "name",
+    )
+
+    fieldsets = (
+        (
+            "Location",
+            {
+                "fields": (
+                    "name",
+                    ("latitude", "longitude"),
+                )
+            },
+        ),
+        (
+            "Camera View",
+            {"fields": (("zoom", "pitch", "bearing"),)},
+        ),
+        (
+            "Display",
+            {
+                "fields": (
+                    "display_order",
+                    "is_active",
+                )
+            },
+        ),
+    )
 
 
 @admin.register(DashboardSetting)

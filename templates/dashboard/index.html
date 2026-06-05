@@ -8,6 +8,7 @@
 {{ dashboard_setting.model_scale_meters|json_script:"setting-model-scale" }}
 {{ dashboard_setting.label_zoom_threshold|json_script:"setting-label-zoom" }}
 {{ dashboard_setting.trail_zoom_threshold|json_script:"setting-trail-zoom" }}
+{{ location_bookmarks_json|json_script:"location-bookmarks-data" }}
 <div class="relative h-screen w-screen overflow-hidden bg-slate-100 select-none">
     <div class="absolute top-0 left-0 right-0 h-11 bg-slate-950/70 backdrop-blur-md border-b border-slate-900/60 z-50 flex items-center justify-between px-4">
         <div class="flex items-center gap-2.5">
@@ -73,10 +74,32 @@
                     >
                         <polygon points="12 2 2 7 12 12 22 7 12 2"/>
                         <polyline points="2 17 12 22 22 17"/>
-                        <polyline points="2 12 17 22 12"/>
+                        <polyline points="2 12 12 17 22 12"/>
                     </svg>
                     <span>Layers</span>
                 </button>
+                <div class="relative">
+                    <button id="btn-locations" class="flex items-center gap-1 px-3 py-1 text-[11px] font-medium rounded-md text-slate-300 hover:text-sky-400 hover:bg-slate-900/60">
+                        <span>📍</span>
+                        <span>Locations</span>
+                    </button>
+                    <div id="locations-panel" class="hidden absolute top-9 right-0 w-52 rounded-lg bg-slate-950/90 backdrop-blur-md border border-slate-800 shadow-2xl">
+                        <div class="p-1">
+                            {% for bookmark in location_bookmarks %}
+                            <button
+                                class="location-bookmark-btn w-full text-left px-3 py-2 text-[11px] text-slate-300 hover:bg-slate-900 rounded"
+                                data-lat="{{ bookmark.latitude }}"
+                                data-lng="{{ bookmark.longitude }}"
+                                data-zoom="{{ bookmark.zoom }}"
+                                data-pitch="{{ bookmark.pitch }}"
+                                data-bearing="{{ bookmark.bearing }}"
+                            >
+                                {{ bookmark.name }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
                 <div class="relative">
                     <button id="btn-user-menu" class="flex items-center gap-2 px-3 py-1 rounded-md text-[11px] bg-slate-950/40 border border-slate-800 text-slate-300 hover:text-slate-100 hover:bg-slate-900/70 transition-all">
                         <span>👤</span>
@@ -285,6 +308,10 @@
                 <span class="text-slate-600 font-bold mr-1">VIEW</span>
                 <span id="center-display" class="text-slate-300">-</span>
             </div>
+            <div class="px-2 py-0.5 rounded bg-slate-900/50 border border-slate-800/40 text-slate-400 truncate">
+                <span class="text-slate-600 font-bold mr-1">AREA</span>
+                <span id="area-display" class="text-sky-400">-</span>
+            </div>
             <div class="px-2 py-0.5 rounded bg-slate-900/50 border border-slate-800/40 text-slate-400 truncate hidden lg:block">
                 <span class="text-slate-600 font-bold mr-1">PTR</span>
                 <span id="cursor-display" class="text-slate-300">-</span>
@@ -488,6 +515,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 let currentVesselActualRoute = null;
 let currentVesselPlannedRoute = null;
+const ACTIVE_LOCATION_RADIUS_KM = 10;
+
+const locationBookmarks = JSON.parse(
+    document.getElementById("location-bookmarks-data").textContent
+);
 
 const settings = {
     modelEnabled: JSON.parse(document.getElementById("setting-model-enabled").textContent),
@@ -659,6 +691,47 @@ document.getElementById("toggle-planned-btn").addEventListener("click", () => {
     }
 });
 
+function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) *
+        Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function findNearestBookmark(center) {
+    let nearest = null;
+
+    locationBookmarks.forEach(bookmark => {
+
+        const distanceKm = calculateDistanceKm(
+            center.lat,
+            center.lng,
+            bookmark.latitude,
+            bookmark.longitude
+        );
+
+        if (
+            !nearest ||
+            distanceKm < nearest.distanceKm
+        ) {
+            nearest = {
+                ...bookmark,
+                distanceKm,
+            };
+        }
+    });
+
+    return nearest;
+}
+
 function updateStatusBar() {
     const currentZoom = map.getZoom();
     const center = map.getCenter();
@@ -681,6 +754,16 @@ function updateStatusBar() {
         });
         map.triggerRepaint();
     }
+
+    const nearest = findNearestBookmark(center);
+
+    const currentArea =
+    nearest &&
+    nearest.distanceKm <= ACTIVE_LOCATION_RADIUS_KM
+        ? nearest.name
+        : "-";
+
+    document.getElementById("area-display").innerText = currentArea;
 }
 
 function showToast(message) {
@@ -1414,6 +1497,39 @@ map.on('style.load', () => {
         map.addLayer(customVesselLayer);
     }
 });
+
+
+const btnLocations = document.getElementById("btn-locations");
+const locationsPanel = document.getElementById("locations-panel");
+
+btnLocations.addEventListener("click", (e) => {
+    e.stopPropagation();
+    locationsPanel.classList.toggle("hidden");
+});
+
+document.querySelectorAll(".location-bookmark-btn")
+    .forEach(btn => {
+        btn.addEventListener("click", () => {
+
+            map.flyTo({
+                center: [
+                    parseFloat(btn.dataset.lng),
+                    parseFloat(btn.dataset.lat),
+                ],
+                zoom: parseFloat(btn.dataset.zoom),
+                pitch: parseFloat(btn.dataset.pitch),
+                bearing: parseFloat(btn.dataset.bearing),
+                duration: 2500,
+                essential: true,
+            });
+
+            locationsPanel.classList.add("hidden");
+
+            showToast(
+                `Navigating to ${btn.innerText}`
+            );
+        });
+    });
 </script>
 <style>
 .system-pointer-map .mapboxgl-canvas-container.mapboxgl-interactive {

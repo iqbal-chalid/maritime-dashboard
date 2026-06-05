@@ -1,8 +1,10 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 
-from apps.dashboard.models import DashboardSetting
-from apps.vessels.models import Vessel, VesselType  # Added VesselType model import here
+from apps.dashboard.models import DashboardSetting, LocationBookmark
+from apps.vessels.models import Vessel, VesselType
+
+import json
 
 
 @login_required
@@ -17,13 +19,25 @@ def dashboard_view(request):
         },
     )
 
-    # 1. Fetch only active classifications to build the filter panel
     vessel_types = VesselType.objects.filter(is_active=True)
 
     vessels = Vessel.objects.filter(
         is_active=True,
         vessel_type__is_active=True,
     ).select_related("vessel_type")
+
+    location_bookmarks = LocationBookmark.objects.filter(is_active=True).order_by(
+        "display_order"
+    )
+
+    location_bookmarks_json = [
+        {
+            "name": bookmark.name,
+            "latitude": bookmark.latitude,
+            "longitude": bookmark.longitude,
+        }
+        for bookmark in location_bookmarks
+    ]
 
     vessel_data = []
 
@@ -57,13 +71,13 @@ def dashboard_view(request):
                         "glb_heading_offset_degrees": (
                             vessel_type.glb_heading_offset_degrees
                         ),
-                        "glb_rotation_x_degrees": vessel_type.glb_rotation_x_degrees,
-                        "glb_rotation_y_degrees": vessel_type.glb_rotation_y_degrees,
-                        "glb_rotation_z_degrees": vessel_type.glb_rotation_z_degrees,
-                        "glb_altitude_meters": vessel_type.glb_altitude_meters,
-                        "glb_vertical_scale": vessel_type.glb_vertical_scale,
-                        "glb_waterline_clip": vessel_type.glb_waterline_clip,
-                        "glb_scale_multiplier": vessel_type.glb_scale_multiplier,
+                        "glb_rotation_x_degrees": (vessel_type.glb_rotation_x_degrees),
+                        "glb_rotation_y_degrees": (vessel_type.glb_rotation_y_degrees),
+                        "glb_rotation_z_degrees": (vessel_type.glb_rotation_z_degrees),
+                        "glb_altitude_meters": (vessel_type.glb_altitude_meters),
+                        "glb_vertical_scale": (vessel_type.glb_vertical_scale),
+                        "glb_waterline_clip": (vessel_type.glb_waterline_clip),
+                        "glb_scale_multiplier": (vessel_type.glb_scale_multiplier),
                     }
                     if vessel_type
                     else None
@@ -77,6 +91,8 @@ def dashboard_view(request):
         {
             "vessels_json": vessel_data,
             "dashboard_setting": dashboard_setting,
-            "vessel_types": vessel_types,  # Added this view parameter to feed the template loop cleanly
+            "vessel_types": vessel_types,
+            "location_bookmarks": location_bookmarks,
+            "location_bookmarks_json": location_bookmarks_json,
         },
     )
