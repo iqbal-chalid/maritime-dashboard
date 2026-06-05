@@ -1,7 +1,8 @@
 # apps/vessel/serializers.py
 
 from rest_framework import serializers
-from .models import Vessel
+
+from .models import Vessel, VesselRouteHeader, VesselRouteWaypoint
 
 
 class VesselSerializer(serializers.ModelSerializer):
@@ -91,4 +92,62 @@ class VesselDetailSerializer(serializers.ModelSerializer):
     def get_coordinates(self, obj):
         if obj.latest_longitude is not None and obj.latest_latitude is not None:
             return [obj.latest_longitude, obj.latest_latitude]
+        return None
+
+
+class WaypointSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VesselRouteWaypoint
+        fields = [
+            "sequence_order",
+            "latitude",
+            "longitude",
+            "waypoint_name",
+            "estimated_time_of_arrival",
+            "planned_speed_knots",
+        ]
+
+
+class RouteHeaderSerializer(serializers.ModelSerializer):
+    waypoints = WaypointSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = VesselRouteHeader
+        fields = ["route_type", "is_current", "waypoints"]
+
+
+class VesselDetailSerializer(serializers.ModelSerializer):
+    # Dynamic fields to find the current routes
+    actual_route = serializers.SerializerMethodField()
+    planned_route = serializers.SerializerMethodField()
+    coordinates = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Vessel
+        fields = [
+            "id",
+            "mmsi",
+            "imo",
+            "name",
+            "destination",
+            "latest_speed",
+            "latest_heading",
+            "coordinates",
+            "actual_route",
+            "planned_route",
+        ]
+
+    def get_coordinates(self, obj):
+        return [obj.latest_longitude, obj.latest_latitude]
+
+    def get_actual_route(self, obj):
+        route = obj.route_headers.filter(route_type="actual", is_current=True).first()
+        if route:
+            return RouteHeaderSerializer(route).data
+        return None
+
+    def get_planned_route(self, obj):
+        route = obj.route_headers.filter(route_type="planned", is_current=True).first()
+        if route:
+            return RouteHeaderSerializer(route).data
         return None
