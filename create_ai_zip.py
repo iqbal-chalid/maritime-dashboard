@@ -2,6 +2,7 @@ import zipfile
 from pathlib import Path
 import fnmatch
 import time
+import sys
 
 try:
     from colorama import Fore, Style, init
@@ -42,6 +43,26 @@ OUTPUT_SUFFIX = "_ai.zip"
 YELLOW_KB = 25
 RED_KB = 100
 TOP_LARGEST = 20
+
+
+def get_aiignore_file():
+
+    if len(sys.argv) <= 1:
+        return ".aiignore", "default"
+
+    profile = sys.argv[1].strip()
+
+    return f".aiignore.{profile}", profile
+
+
+def list_available_profiles():
+
+    profiles = []
+
+    for path in ROOT.glob(".aiignore*"):
+        profiles.append(path.name)
+
+    return sorted(profiles)
 
 
 def load_patterns(filename):
@@ -113,7 +134,31 @@ def main():
         zip_path.unlink()
 
     gitignore_patterns = load_patterns(".gitignore")
-    aiignore_patterns = load_patterns(".aiignore")
+
+    aiignore_file, profile_name = get_aiignore_file()
+
+    if not (ROOT / aiignore_file).exists():
+
+        print()
+        print(RED + "[ERROR]" + RESET, end=" ")
+        print(f"Profile file not found: {aiignore_file}")
+
+        profiles = list_available_profiles()
+
+        if profiles:
+            print()
+            print("Available profiles:")
+
+            for profile in profiles:
+                print(f"  • {profile}")
+
+        print()
+        print("Hint:")
+        print("  py create_ai_zip.py")
+        print()
+        return
+
+    aiignore_patterns = load_patterns(aiignore_file)
 
     patterns = DEFAULT_EXCLUDES + gitignore_patterns + aiignore_patterns
 
@@ -214,25 +259,36 @@ def main():
 
             print(f"           {size_kb:10.1f} KB  {filename}")
 
-    print()
     print("=" * 70)
     print("AI ZIP SUMMARY")
     print("=" * 70)
+
+    print(f"Project       : {project_name}")
+    print(f"Profile       : {profile_name}")
+    print(f"Ignore File   : {aiignore_file}")
+
+    print()
 
     print(f"ZIP File      : {zip_name}")
     print(f"Files Added   : {files_added}")
     print(f"Files Skipped : {files_skipped}")
 
+    print()
+
     print(f"Original Size : {original_size_mb:.2f} MB")
     print(f"ZIP Size      : {zip_size_mb:.2f} MB")
     print(f"Compression   : {compression_ratio:.1f}%")
+
+    print()
 
     print(f"Elapsed Time  : {minutes}m {seconds:.1f}s")
 
     print(f"Yellow Files  : {yellow_count}")
     print(f"Red Files     : {red_count}")
 
-    print(f"AI Readiness  : " f"{get_ai_readiness(zip_size_mb)}")
+    print()
+
+    print(f"AI Readiness  : {get_ai_readiness(zip_size_mb)}")
 
     print("=" * 70)
 
