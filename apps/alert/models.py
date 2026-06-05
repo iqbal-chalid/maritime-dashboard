@@ -4,7 +4,6 @@ from django.db import models
 class Alert(models.Model):
 
     SEVERITY_CHOICES = [
-        ("info", "Info"),
         ("warning", "Warning"),
         ("critical", "Critical"),
     ]
@@ -35,8 +34,14 @@ class Alert(models.Model):
         auto_now_add=True,
     )
 
+    is_resolved = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="If True, this alert has been cleared and stays hidden from active logs.",
+    )
+
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
-        return self.title
+        return f"{self.title} {'(Resolved)' if self.is_resolved else '(Active)'}"

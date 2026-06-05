@@ -73,7 +73,7 @@
                     >
                         <polygon points="12 2 2 7 12 12 22 7 12 2"/>
                         <polyline points="2 17 12 22 22 17"/>
-                        <polyline points="2 12 12 17 22 12"/>
+                        <polyline points="2 12 17 22 12"/>
                     </svg>
                     <span>Layers</span>
                 </button>
@@ -106,6 +106,7 @@
                 </h2>
                 <button id="btn-close-alerts" class="w-5 h-5 rounded flex items-center justify-center bg-slate-900/80 hover:bg-slate-800 border border-slate-800/40 text-[10px] text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">✕</button>
             </div>
+            {% csrf_token %}
             <div class="dashboard-scrollbar max-h-[320px] overflow-y-auto pr-0.5">
                 <div id="critical-list" class="space-y-2.5 hidden"></div>
                 <div id="warning-list" class="space-y-2.5 hidden"></div>
@@ -115,40 +116,57 @@
     <div id="filter-panel" class="hidden absolute top-[52px] right-4 w-[280px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-xl text-slate-300 z-[110] transition-all">
         <div class="p-4">
             <div class="flex justify-between items-center mb-3.5 pb-2 border-b border-slate-900/50">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Map Filters</h2>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Vessel Filters</h2>
                 <button id="btn-close-filter" class="w-5 h-5 rounded flex items-center justify-center bg-slate-900/80 hover:bg-slate-800 border border-slate-800/40 text-[10px] text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">✕</button>
             </div>
             <div class="space-y-4 text-[11px] font-medium">
                 <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-2">Vessel Classification</div>
-                    <div class="space-y-1.5 pl-0.5">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Vessel Classification</div>
+                        <div id="classification-actions" class="flex gap-2 font-mono text-[9px] text-slate-400 font-semibold select-none">
+                            <button id="btn-filter-all" type="button" class="hover:text-sky-400 transition-colors cursor-pointer focus:outline-none">ALL</button>
+                            <span class="text-slate-800">|</span>
+                            <button id="btn-filter-none" type="button" class="hover:text-sky-400 transition-colors cursor-pointer focus:outline-none">NONE</button>
+                        </div>
+                    </div>
+                    <div id="vessel-type-filters-group" class="dashboard-scrollbar max-h-[160px] overflow-y-auto pr-1 space-y-1.5 pl-0.5">
+                        {% for type in vessel_types %}
                         <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
-                            Cargo
+                            <input
+                                type="checkbox"
+                                checked
+                                value="{{ type.code }}"
+                                data-filter-type="classification"
+                                class="vessel-filter-checkbox rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
+                            {{ type.name }}
                         </label>
-                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
-                            Tanker
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
-                            Fishing
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
-                            Passenger
-                        </label>
+                        {% empty %}
+                        <div class="text-[10px] text-slate-500 italic">No classifications found</div>
+                        {% endfor %}
                     </div>
                 </div>
                 <div>
                     <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-2">Navigation Status</div>
                     <div class="space-y-1.5 pl-0.5">
                         <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
+                            <input
+                                type="checkbox"
+                                checked
+                                value="underway"
+                                data-filter-type="status"
+                                class="vessel-filter-checkbox rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
                             Underway
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input type="checkbox" checked class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
+                            <input
+                                type="checkbox"
+                                checked
+                                value="anchored"
+                                data-filter-type="status"
+                                class="vessel-filter-checkbox rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
                             Anchored
                         </label>
                     </div>
@@ -200,12 +218,7 @@
                             3D Vessel Models
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
-                            <input
-                                type="checkbox"
-                                id="layer-toggle-labels"
-                                checked
-                                class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
-                            >
+                            <input type="checkbox" id="layer-toggle-labels" class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0">
                             Vessel Name Labels
                         </label>
                     </div>
@@ -303,13 +316,19 @@
                     <span class="text-slate-600 text-[8px] ml-1.5">▼</span>
                 </button>
             </div>
+            <div class="px-1 shrink-0">
+                <button id="btn-shortcut-labels" title="Quick Toggle Vessel Name Labels" class="px-2 py-0.5 rounded bg-slate-900/50 hover:bg-slate-900 border border-slate-800/40 text-slate-400 flex items-center transition-all cursor-pointer focus:outline-none select-none">
+                    <span class="text-slate-600 font-bold mr-1">LBL</span>
+                    <span id="shortcut-labels-state" class="text-slate-500 font-bold">OFF</span>
+                </button>
+            </div>
         </div>
         <div class="flex items-center gap-4 bg-slate-900/40 border border-slate-800/40 px-3.5 py-0.5 rounded-full shadow-inner shadow-black/40">
             <div class="flex items-center gap-1.5">
                 <span class="text-slate-500 font-bold">BRG</span>
                 <span id="bearing-display" class="text-slate-100 font-bold w-8 text-right text-xs tracking-normal">-</span>
             </div>
-            <div id="compass-icon" class="transition-transform duration-100 ease-out shrink-0 w-[34px] h-[34px] flex items-center justify-center bg-slate-950 border-2 border-slate-400 hover:border-sky-400 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-pointer focus:outline-none" aria-label="Recenter heading to North">
+            <div id="compass-icon" class="transition-transform duration-100 ease-out shrink-0 w-[34px] h-[34px] flex items-center justify-center bg-slate-950 border-2 border-slate-400 hover:border-sky-400 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-pointer focus:outline-none" aria-label="Recenter to North">
                 <svg viewBox="0 0 200 200" class="w-[18px] h-[18px]">
                     <circle
                         cx="100"
@@ -476,7 +495,7 @@ const settings = {
     modelScaleMeters: parseFloat(document.getElementById("setting-model-scale").textContent),
     labelZoomThreshold: parseFloat(document.getElementById("setting-label-zoom").textContent),
     trailZoomThreshold: parseFloat(document.getElementById("setting-trail-zoom").textContent),
-    labelsVisibleGlobal: true
+    labelsVisibleGlobal: false 
 };
 
 const defaultVesselModel = {
@@ -524,6 +543,18 @@ function numberOrDefault(value, fallback) {
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
+
+const map = new mapboxgl.Map({
+    container: "map",
+    style: "mapbox://styles/mapbox/standard", 
+    center: [106.845, -6.105],
+    zoom: 11,
+    pitch: 0, 
+    bearing: 0,
+    antialias: true
+});
+
 function getVesselModelConfig(vessel) {
     const vesselType = vessel.vessel_type || {};
     return {
@@ -543,6 +574,7 @@ let selectedVesselId = null;
 let homeBounds = null;
 const fallbackMarkers = []; 
 const vesselLabelMarkers = [];
+const routeMinionMarkers = []; 
 
 let homeCamera = {
     center: null,
@@ -561,52 +593,31 @@ async function loadVessels() {
         if (coords && coords.length === 2) {
             let val1 = parseFloat(coords[0]);
             let val2 = parseFloat(coords[1]);
-
             if (Math.abs(val1) <= 90 && Math.abs(val2) > 90) {
                 coords = [val2, val1];
             } else {
                 coords = [val1, val2];
             }
         }
-        return {
-            ...v,
-            coordinates: coords,
-        };
+        return { ...v, coordinates: coords };
     });
 
     document.getElementById("status-vessel-count").innerText = vessels.length;
     updateLastRefreshTime();
 }
 
-document.getElementById("status-vessel-count").innerText = 0;
-
-mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
-
-const map = new mapboxgl.Map({
-    container: "map",
-    style: "mapbox://styles/mapbox/standard", 
-    center: [106.845, -6.105],
-    zoom: 11,
-    pitch: 0, 
-    bearing: 0,
-    antialias: true
-});
-
 const vesselPanel = document.getElementById("vessel-panel");
 const emptyState = document.getElementById("empty-state");
 const vesselContent = document.getElementById("vessel-content");
 const zoomDropdown = document.getElementById("zoom-dropdown-panel");
-
 const alertsPanel = document.getElementById("alerts-panel");
 const alertsPanelTitle = document.getElementById("alerts-panel-title");
 const criticalList = document.getElementById("critical-list");
 const warningList = document.getElementById("warning-list");
-const routeMinionMarkers = []; 
 
 function updateToggleButtonStyle(type, isVisible) {
     const btn = document.getElementById(`toggle-${type}-btn`);
     if (!btn) return;
-    
     if (isVisible) {
         if (type === 'actual') {
             btn.className = "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border border-emerald-500/30 bg-emerald-950/20 text-emerald-400 transition-colors cursor-pointer focus:outline-none";
@@ -665,7 +676,6 @@ function updateStatusBar() {
     if (map.getLayer('3d-vessels-layer')) {
         const showModels = settings.modelEnabled && (currentZoom >= settings.modelZoomThreshold);
         customVesselLayer.visible = showModels;
-        
         fallbackMarkers.forEach(m => {
             m.getElement().style.display = showModels ? 'none' : 'block';
         });
@@ -680,10 +690,7 @@ function showToast(message) {
     const toast = document.createElement("div");
     toast.id = "pro-system-toast";
     toast.className = "fixed bottom-14 left-4 z-[9999] px-3 py-1.5 text-[11px] font-mono tracking-tight text-sky-400 bg-slate-950/80 backdrop-blur-md border border-sky-900/50 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in";
-    toast.innerHTML = `
-        <span class="w-1 h-1 rounded-full bg-sky-400"></span>
-        <span>${message}</span>
-    `;
+    toast.innerHTML = `<span class="w-1 h-1 rounded-full bg-sky-400"></span><span>${message}</span>`;
     document.body.appendChild(toast);
     setTimeout(() => { toast.remove(); }, 2200);
 }
@@ -691,10 +698,7 @@ function showToast(message) {
 function createRouteEndpointMarker(coordinates, type, textLabel) {
     const el = document.createElement('div');
     el.className = 'route-endpoint-marker';
-    el.style.cssText = `
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        font-family: monospace; font-size: 10px; font-weight: bold; pointer-events: none;
-    `;
+    el.style.cssText = `display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: monospace; font-size: 10px; font-weight: bold; pointer-events: none;`;
 
     const dotColor = type === 'start' ? '#10b981' : '#0ea5e9'; 
     const ringColor = type === 'start' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(14, 165, 233, 0.4)';
@@ -737,19 +741,13 @@ function renderVesselRouteVector(routeData, type) {
     const geojsonFeature = {
         "type": "Feature",
         "properties": {},
-        "geometry": {
-            "type": "LineString",
-            "coordinates": coordinates
-        }
+        "geometry": { "type": "LineString", "coordinates": coordinates }
     };
 
     if (map.getSource(sourceId)) {
         map.getSource(sourceId).setData(geojsonFeature);
     } else {
-        map.addSource(sourceId, {
-            "type": "geojson",
-            "data": geojsonFeature
-        });
+        map.addSource(sourceId, { "type": "geojson", "data": geojsonFeature });
     }
 
     if (!map.getLayer(layerId)) {
@@ -759,11 +757,7 @@ function renderVesselRouteVector(routeData, type) {
                 "type": "line",
                 "source": sourceId,
                 "layout": { "line-join": "round", "line-cap": "round" },
-                "paint": {
-                    "line-color": "#10b981", 
-                    "line-width": 4,           
-                    "line-opacity": 1.0        
-                }
+                "paint": { "line-color": "#10b981", "line-width": 4, "line-opacity": 1.0 }
             });
         } else if (type === "planned") {
             map.addLayer({
@@ -771,12 +765,7 @@ function renderVesselRouteVector(routeData, type) {
                 "type": "line",
                 "source": sourceId,
                 "layout": { "line-join": "round", "line-cap": "round" },
-                "paint": {
-                    "line-color": "#38bdf8", 
-                    "line-width": 3.5,
-                    "line-dasharray": [2, 2], 
-                    "line-opacity": 0.85
-                }
+                "paint": { "line-color": "#38bdf8", "line-width": 3.5, "line-dasharray": [2, 2], "line-opacity": 0.85 }
             });
         }
     }
@@ -789,7 +778,6 @@ function showVessel(vessel) {
     document.getElementById("panel-mmsi").innerText = vessel.mmsi || "-";
     document.getElementById("panel-speed").innerText = `${vessel.speed || 0} kn`;
     document.getElementById("panel-heading").innerText = `${vessel.heading || 0}°`;
-    
     document.getElementById("panel-imo").innerText = vessel.imo || "N/A";
     document.getElementById("panel-destination").innerText = vessel.destination || "Not Broadcasted";
     document.getElementById("panel-updated").innerText = vessel.last_update ? formatStatusTime(vessel.last_update) : "Live Position";
@@ -798,7 +786,6 @@ function showVessel(vessel) {
     currentVesselPlannedRoute = vessel.planned_route;
 
     clearVesselRoutesFromMap();
-    
     updateToggleButtonStyle('actual', true);
     updateToggleButtonStyle('planned', true);
 
@@ -820,10 +807,7 @@ function showVessel(vessel) {
 async function loadVesselDetailAndShow(vesselId) {
     try {
         const response = await fetch(`/api/vessels/${vesselId}/`);
-        if (!response.ok) {
-            throw new Error(`Failed to load vessel telemetry. Status: ${response.status}`);
-        }
-        
+        if (!response.ok) throw new Error(`Failed to load vessel telemetry. Status: ${response.status}`);
         const freshVesselData = await response.json();
         
         if (freshVesselData.coordinates && freshVesselData.coordinates.length === 2) {
@@ -835,7 +819,6 @@ async function loadVesselDetailAndShow(vesselId) {
                 freshVesselData.coordinates = [val1, val2];
             }
         }
-
         vesselPanel.classList.remove("hidden");
         showVessel(freshVesselData);
     } catch (error) {
@@ -861,6 +844,7 @@ map.on("pitch", updateStatusBar);
 
 let alerts = [];
 
+// ACTION SYSTEM: Renders dynamic operational alerts onto the side logging canvas drawer
 function renderAlerts() {
     const criticalList = document.getElementById("critical-list");
     const warningList = document.getElementById("warning-list");
@@ -870,25 +854,73 @@ function renderAlerts() {
 
     alerts.forEach(alert => {
         const target = alert.severity === "critical" ? criticalList : warningList;
-        target.insertAdjacentHTML(
-            "beforeend",
-            `
-            <div class="p-3 rounded-lg border border-slate-800 bg-slate-900/30">
-                <div class="flex justify-between items-start mb-1">
-                    <div class="font-semibold text-slate-100">${alert.title}</div>
-                    <div class="text-[10px] text-slate-500">${timeAgo(alert.created_at)}</div>
+        const assetTag = alert.vessel_name 
+            ? `<span class="inline-block px-1.5 py-0.5 mr-1.5 rounded bg-slate-900 border border-slate-800 text-[9px] font-bold text-slate-400 tracking-wide font-mono select-none">${alert.vessel_name.toUpperCase()}</span>` 
+            : '';
+
+        const cardHtml = `
+            <div id="alert-card-${alert.id}" class="p-3 rounded-lg border border-slate-900/60 bg-slate-950/20 hover:bg-slate-900/40 transition-all flex flex-col justify-between group">
+                <div>
+                    <div class="flex justify-between items-start mb-1 gap-2">
+                        <div class="font-semibold text-slate-100 text-[11px] leading-tight flex flex-wrap items-center">
+                            ${assetTag}
+                            <span>${alert.title}</span>
+                        </div>
+                        <div class="text-[9px] font-mono text-slate-500 shrink-0 whitespace-nowrap pt-0.5">
+                            ${timeAgo(alert.created_at)}
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 font-sans mt-1 leading-normal pl-0.5">
+                        ${alert.message}
+                    </div>
                 </div>
-                <div class="text-[11px] text-slate-400">${alert.message}</div>
+                <div class="mt-2.5 pt-1.5 border-t border-slate-900/40 flex justify-end">
+                    <button data-alert-id="${alert.id}" class="btn-resolve-alert px-2 py-0.5 rounded bg-emerald-950/20 hover:bg-emerald-900/40 border border-emerald-500/10 hover:border-emerald-500/30 text-[10px] text-emerald-400 font-mono font-bold tracking-wider transition-all cursor-pointer focus:outline-none flex items-center gap-1">
+                        ✓ Clear
+                    </button>
+                </div>
             </div>
-            `
-        );
+        `;
+        target.insertAdjacentHTML("beforeend", cardHtml);
+    });
+
+    document.querySelectorAll(".btn-resolve-alert").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const alertId = e.currentTarget.getAttribute("data-alert-id");
+            try {
+                const response = await fetch(`/api/alerts/${alertId}/resolve/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    showToast("Incident entry marked resolved and cleared.");
+                    const card = document.getElementById(`alert-card-${alertId}`);
+                    if (card) {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.95)';
+                        setTimeout(() => {
+                            card.remove();
+                            loadAlerts(); 
+                        }, 200);
+                    }
+                } else {
+                    showToast("Error updating alert status parameter.");
+                }
+            } catch (err) {
+                console.error("Resolution pipeline crash:", err);
+            }
+        });
     });
 }
 
 function updateAlertCounters() {
     const criticalCount = alerts.filter(a => a.severity === "critical").length;
     const warningCount = alerts.filter(a => a.severity === "warning").length;
-
     document.getElementById("critical-count").innerText = criticalCount;
     document.getElementById("alert-count").innerText = warningCount;
 }
@@ -900,10 +932,7 @@ async function loadAlerts() {
     renderAlerts();
 }
 
-const threeDContext = {
-    vesselObjects: [],
-    lightObjects: []
-};
+const threeDContext = { vesselObjects: [], lightObjects: [] };
 
 const customVesselLayer = {
     id: '3d-vessels-layer',
@@ -952,88 +981,82 @@ const customVesselLayer = {
             loader.load(
                 modelUrl,
                 (gltf) => {
-                const masterModel = gltf.scene;
-                masterModel.traverse((child) => {
-                    if (child.isMesh) {
-                        if (child.geometry) {
-                            child.geometry.computeVertexNormals();
-                        }
-                        child.material.depthWrite = true;
-                        child.material.depthTest = true;
-                        child.material.polygonOffset = true;
-                        child.material.polygonOffsetFactor = -1;
-                        child.material.polygonOffsetUnits = -1;
-
-                        if (child.material.map) {
-                            child.material.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-                            child.material.map.needsUpdate = true;
-                        }
-                    }
-                });
-
-                const box = new THREE.Box3().setFromObject(masterModel);
-                const center = box.getCenter(new THREE.Vector3());
-                const size = box.getSize(new THREE.Vector3());
-                const maxDim = Math.max(size.x, size.y, size.z);
-
-                masterModel.position.sub(center);
-                masterModel.position.y = -center.y;
-                masterModel.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
-
-                modelVessels.forEach(({ vessel, modelConfig }) => {
-                    const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(
-                        vessel.coordinates,
-                        modelConfig.altitudeMeters
-                    );
-
-                    const vesselGroup = new THREE.Group();
-                    const modelContainer = new THREE.Group();
-                    const waterlinePlane = new THREE.Plane(
-                        new THREE.Vector3(0, 0, 1),
-                        modelConfig.waterlineClip
-                    );
-                    const instanceModel = masterModel.clone(true);
-                    instanceModel.traverse((child) => {
+                    const masterModel = gltf.scene;
+                    masterModel.traverse((child) => {
                         if (child.isMesh) {
-                            child.material = child.material.clone();
-                            child.material.clippingPlanes = [waterlinePlane];
-                            child.material.clipIntersection = false;
-                            child.material.needsUpdate = true;
+                            if (child.geometry) child.geometry.computeVertexNormals();
+                            child.material.depthWrite = true;
+                            child.material.depthTest = true;
+                            child.material.polygonOffset = true;
+                            child.material.polygonOffsetFactor = -1;
+                            child.material.polygonOffsetUnits = -1;
+
+                            if (child.material.map) {
+                                child.material.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+                                child.material.map.needsUpdate = true;
+                            }
                         }
                     });
-                    instanceModel.rotation.order = 'XYZ';
-                    instanceModel.rotation.set(
-                        modelConfig.rotationXRadians,
-                        modelConfig.rotationYRadians,
-                        modelConfig.rotationZRadians
-                    );
-                    instanceModel.updateMatrix();
-                    modelContainer.add(instanceModel);
-                    modelContainer.scale.y = modelConfig.verticalScale;
-                    vesselGroup.add(modelContainer);
 
-                    const fixedScaleMeters = (
-                        geodetic.meterInMercatorCoordinateUnits()
-                        * settings.modelScaleMeters
-                        * modelConfig.scaleMultiplier
-                    );
+                    const box = new THREE.Box3().setFromObject(masterModel);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    const maxDim = Math.max(size.x, size.y, size.z);
 
-                    vesselGroup.userData = {
-                        vesselData: vessel,
-                        transform: {
-                            translateX: geodetic.x,
-                            translateY: geodetic.y,
-                            translateZ: geodetic.z,
-                            rotateZ: modelConfig.headingOffsetRadians - ((vessel.heading || 0) * Math.PI) / 180,
-                            scale: fixedScaleMeters
-                        }
-                    };
+                    masterModel.position.sub(center);
+                    masterModel.position.y = -center.y;
+                    masterModel.scale.set(1 / maxDim, 1 / maxDim, 1 / maxDim);
 
-                    this.scene.add(vesselGroup);
-                    threeDContext.vesselObjects.push(vesselGroup);
-                });
+                    modelVessels.forEach(({ vessel, modelConfig }) => {
+                        const geodetic = mapboxgl.MercatorCoordinate.fromLngLat(
+                            vessel.coordinates,
+                            modelConfig.altitudeMeters
+                        );
 
-                map.triggerRepaint();
+                        const vesselGroup = new THREE.Group();
+                        const modelContainer = new THREE.Group();
+                        const waterlinePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), modelConfig.waterlineClip);
+                        const instanceModel = masterModel.clone(true);
+                        instanceModel.traverse((child) => {
+                            if (child.isMesh) {
+                                child.material = child.material.clone();
+                                child.material.clippingPlanes = [waterlinePlane];
+                                child.material.clipIntersection = false;
+                                child.material.needsUpdate = true;
+                            }
+                        });
+                        instanceModel.rotation.order = 'XYZ';
+                        instanceModel.rotation.set(
+                            modelConfig.rotationXRadians,
+                            modelConfig.rotationYRadians,
+                            modelConfig.rotationZRadians
+                        );
+                        instanceModel.updateMatrix();
+                        modelContainer.add(instanceModel);
+                        modelContainer.scale.y = modelConfig.verticalScale;
+                        vesselGroup.add(modelContainer);
+
+                        const fixedScaleMeters = (
+                            geodetic.meterInMercatorCoordinateUnits()
+                            * settings.modelScaleMeters
+                            * modelConfig.scaleMultiplier
+                        );
+
+                        vesselGroup.userData = {
+                            vesselData: vessel,
+                            transform: {
+                                translateX: geodetic.x,
+                                translateY: geodetic.y,
+                                translateZ: geodetic.z,
+                                rotateZ: modelConfig.headingOffsetRadians - ((vessel.heading || 0) * Math.PI) / 180,
+                                scale: fixedScaleMeters
+                            }
+                        };
+
+                        this.scene.add(vesselGroup);
+                        threeDContext.vesselObjects.push(vesselGroup);
+                    });
+                    map.triggerRepaint();
                 },
                 undefined,
                 (error) => console.error(`Error loading GLB ${modelUrl}:`, error)
@@ -1055,10 +1078,7 @@ const customVesselLayer = {
 
         visibleVessels.forEach((vesselGroup) => {
             const transform = vesselGroup.userData.transform;
-            const rotationZ = new THREE.Matrix4().makeRotationAxis(
-                new THREE.Vector3(0, 0, 1),
-                transform.rotateZ
-            );
+            const rotationZ = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, 0, 1), transform.rotateZ);
 
             const modelMatrix = new THREE.Matrix4()
                 .makeTranslation(transform.translateX, transform.translateY, transform.translateZ)
@@ -1076,10 +1096,7 @@ const customVesselLayer = {
             this.renderer.render(this.scene, this.camera);
         });
 
-        visibleVessels.forEach((vesselGroup) => {
-            vesselGroup.visible = true;
-        });
-
+        visibleVessels.forEach((vesselGroup) => { vesselGroup.visible = true; });
         this.map.triggerRepaint();
     }
 };
@@ -1089,7 +1106,6 @@ map.on("load", () => {
         try { map.setConfigProperty('basemap', 'terrain', false); } catch (e) {}
     }
     
-    // SAFE LAYER MOUNT: Verifies existence before forcing canvas draw
     if (!map.getLayer('3d-vessels-layer')) {
         map.addLayer(customVesselLayer);
     }
@@ -1145,7 +1161,27 @@ map.on("load", () => {
             .setLngLat(vessel.coordinates)
             .addTo(map);
 
+        labelEl.id = `vessel-label-element-${vessel.id}`;
+        
+        // FIXED FOR INITIALIZATION: Force the DOM element's initial display style to 'none' 
+        // to sync with the labelsVisibleGlobal=false default configuration parameter
+        labelEl.style.display = 'none';
+        
         vesselLabelMarkers.push(labelMarker);
+
+        markerEl.addEventListener('mouseenter', () => {
+            if (!settings.labelsVisibleGlobal) {
+                const targetLabel = document.getElementById(`vessel-label-element-${vessel.id}`);
+                if (targetLabel) targetLabel.style.display = 'block';
+            }
+        });
+
+        markerEl.addEventListener('mouseleave', () => {
+            if (!settings.labelsVisibleGlobal) {
+                const targetLabel = document.getElementById(`vessel-label-element-${vessel.id}`);
+                if (targetLabel) targetLabel.style.display = 'none';
+            }
+        });
     });
 
     updateStatusBar();
@@ -1170,8 +1206,8 @@ map.on("load", () => {
 
 map.on('click', (e) => {
     zoomDropdown.classList.add("hidden");
-    
     if (!customVesselLayer.visible) return;
+
     const lat = e.lngLat.lat.toFixed(4);
     const lon = e.lngLat.lng.toFixed(4);
 
@@ -1226,12 +1262,7 @@ document.getElementById("btn-close-filter").addEventListener("click", () => {
 });
 
 document.getElementById("compass-icon").addEventListener("click", () => {
-    map.easeTo({
-        bearing: 0,
-        pitch: 0,
-        duration: 800,
-        easing: (t) => t * (2 - t)
-    });
+    map.easeTo({ bearing: 0, pitch: 0, duration: 800, easing: (t) => t * (2 - t) });
 });
 
 document.getElementById("btn-zoom-trigger").addEventListener("click", (e) => {
@@ -1242,12 +1273,7 @@ document.getElementById("btn-zoom-trigger").addEventListener("click", (e) => {
 document.querySelectorAll(".zoom-opt-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
         const selectedZoomLevel = parseFloat(e.currentTarget.getAttribute("data-zoom-val"));
-        map.easeTo({
-            zoom: selectedZoomLevel,
-            pitch: 0, 
-            duration: 600,
-            easing: (t) => t * (2 - t)
-        });
+        map.easeTo({ zoom: selectedZoomLevel, pitch: 0, duration: 600, easing: (t) => t * (2 - t) });
         zoomDropdown.classList.add("hidden");
     });
 });
@@ -1274,37 +1300,23 @@ document.getElementById("btn-close-alerts").addEventListener("click", () => {
 
 document.getElementById("btn-home").addEventListener("click", () => {
     if (!homeCamera.center) return;
-    map.flyTo({
-        center: homeCamera.center,
-        zoom: homeCamera.zoom,
-        bearing: homeCamera.bearing,
-        pitch: homeCamera.pitch, 
-        duration: 1500,
-        essential: true
-    });
+    map.flyTo({ center: homeCamera.center, zoom: homeCamera.zoom, bearing: homeCamera.bearing, pitch: homeCamera.pitch, duration: 1500, essential: true });
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
     await loadVessels();
-    
     if (vessels.length) {
         const bounds = new mapboxgl.LngLatBounds();
         vessels.forEach(vessel => bounds.extend(vessel.coordinates));
         map.fitBounds(bounds, { padding: 100, maxZoom: 13 });
     }
-
     await loadAlerts();
     renderAlerts();
     setInterval(loadAlerts, 5000);
 });
 
-map.on("dragstart", () => {
-    map.getCanvas().style.cursor = "grabbing";
-});
-
-map.on("dragend", () => {
-    map.getCanvas().style.cursor = "default";
-});
+map.on("dragstart", () => { map.getCanvas().style.cursor = "grabbing"; });
+map.on("dragend", () => { map.getCanvas().style.cursor = "default"; });
 
 const userMenuBtn = document.getElementById("btn-user-menu");
 const userMenu = document.getElementById("user-menu");
@@ -1314,14 +1326,13 @@ userMenuBtn.addEventListener("click", (e) => {
     userMenu.classList.toggle("hidden");
 });
 
-document.addEventListener("click", () => {
-    userMenu.classList.add("hidden");
-});
+document.addEventListener("click", () => { userMenu.classList.add("hidden"); });
 
 const btnLayers = document.getElementById("btn-layers");
 const btnCloseLayers = document.getElementById("btn-close-layers");
 const toggle3DCheckbox = document.getElementById("layer-toggle-3d");
 const toggleLabelsCheckbox = document.getElementById("layer-toggle-labels");
+const shortcutLabelsState = document.getElementById("shortcut-labels-state");
 
 btnLayers.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1329,9 +1340,7 @@ btnLayers.addEventListener("click", (e) => {
     filterPanel.classList.add("hidden"); 
 });
 
-btnCloseLayers.addEventListener("click", () => {
-    layersPanel.classList.add("hidden");
-});
+btnCloseLayers.addEventListener("click", () => { layersPanel.classList.add("hidden"); });
 
 document.addEventListener("click", (e) => {
     if (!layersPanel.contains(e.target) && e.target !== btnLayers) {
@@ -1358,7 +1367,6 @@ toggle3DCheckbox.addEventListener('change', (e) => {
         const currentZoom = map.getZoom();
         const showModels = isChecked && (currentZoom >= settings.modelZoomThreshold);
         customVesselLayer.visible = showModels;
-        
         fallbackMarkers.forEach(m => {
             m.getElement().style.display = showModels ? 'none' : 'block';
         });
@@ -1366,16 +1374,41 @@ toggle3DCheckbox.addEventListener('change', (e) => {
     }
 });
 
-toggleLabelsCheckbox.addEventListener('change', (e) => {
-    const isChecked = e.target.checked;
-    settings.labelsVisibleGlobal = isChecked;
-    
-    vesselLabelMarkers.forEach(marker => {
-        marker.getElement().style.display = isChecked ? 'block' : 'none';
-    });
+const filterGroup = document.getElementById("vessel-type-filters-group");
+
+document.getElementById("btn-filter-all").addEventListener("click", () => {
+    filterGroup.querySelectorAll(".vessel-filter-checkbox").forEach(cb => { cb.checked = true; });
 });
 
-// SAFE STYLE LOAD: Double-checks layers to block duplicate entries on style shifts
+document.getElementById("btn-filter-none").addEventListener("click", () => {
+    filterGroup.querySelectorAll(".vessel-filter-checkbox").forEach(cb => { cb.checked = false; });
+});
+
+function updateLabelVisibilityState(isVisible) {
+    settings.labelsVisibleGlobal = isVisible;
+    toggleLabelsCheckbox.checked = isVisible;
+    
+    if (isVisible) {
+        shortcutLabelsState.innerText = "ON";
+        shortcutLabelsState.className = "text-emerald-400 font-bold";
+    } else {
+        shortcutLabelsState.innerText = "OFF";
+        shortcutLabelsState.className = "text-slate-500 font-bold";
+    }
+
+    vesselLabelMarkers.forEach(marker => {
+        marker.getElement().style.display = isVisible ? 'block' : 'none';
+    });
+}
+
+toggleLabelsCheckbox.addEventListener('change', (e) => {
+    updateLabelVisibilityState(e.target.checked);
+});
+
+document.getElementById("btn-shortcut-labels").addEventListener("click", () => {
+    updateLabelVisibilityState(!settings.labelsVisibleGlobal);
+});
+
 map.on('style.load', () => {
     if (!map.getLayer('3d-vessels-layer')) {
         map.addLayer(customVesselLayer);

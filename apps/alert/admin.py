@@ -12,6 +12,7 @@ class AlertAdmin(admin.ModelAdmin):
         "severity",
         "title",
         "created_at",
+        "is_resolved",
     )
 
     list_filter = (

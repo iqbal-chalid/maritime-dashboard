@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 
 from apps.dashboard.models import DashboardSetting
-from apps.vessels.models import Vessel
+from apps.vessels.models import Vessel, VesselType  # Added VesselType model import here
 
 
 @login_required
@@ -16,6 +16,9 @@ def dashboard_view(request):
             "model_scale_meters": 350.0,
         },
     )
+
+    # 1. Fetch only active classifications to build the filter panel
+    vessel_types = VesselType.objects.filter(is_active=True)
 
     vessels = Vessel.objects.filter(
         is_active=True,
@@ -74,5 +77,6 @@ def dashboard_view(request):
         {
             "vessels_json": vessel_data,
             "dashboard_setting": dashboard_setting,
+            "vessel_types": vessel_types,  # Added this view parameter to feed the template loop cleanly
         },
     )
