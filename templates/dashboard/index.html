@@ -31,16 +31,12 @@
                 <button id="btn-critical" class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md bg-red-950/30 hover:bg-red-950/60 border border-red-500/20 text-red-400 transition-all duration-200 focus:outline-none cursor-pointer">
                     <span class="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)] animate-pulse"></span>
                     <span>Critical</span>
-                    <span id="critical-count" class="px-1 text-[10px] bg-red-500/20 border border-red-500/30 text-red-200 rounded font-bold">
-                        0
-                    </span>
+                    <span id="critical-count" class="px-1 text-[10px] bg-red-500/20 border border-red-500/30 text-red-200 rounded font-bold">0</span>
                 </button>
                 <button id="btn-alerts" class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md bg-amber-950/20 hover:bg-amber-950/40 border border-amber-500/10 hover:border-amber-500/20 text-amber-400 transition-all duration-200 focus:outline-none cursor-pointer">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)] animate-pulse"></span>
                     <span>Warning</span>
-                    <span id="alert-count" class="px-1 text-[10px] bg-amber-500/20 border border-amber-500/30 text-amber-200 rounded font-bold">
-                        0
-                    </span>
+                    <span id="alert-count" class="px-1 text-[10px] bg-amber-500/20 border border-amber-500/30 text-amber-200 rounded font-bold">0</span>
                 </button>
             </div>
             <div class="h-4 w-[1px] bg-slate-800/60"></div>
@@ -89,14 +85,10 @@
                     </button>
                     <div id="user-menu" class="hidden absolute right-0 top-9 w-36 rounded-lg bg-slate-950/90 backdrop-blur-md border border-slate-800 shadow-2xl z-50">
                         <div class="p-1">
-                            <button class="w-full text-left px-3 py-2 text-[11px] text-slate-300 hover:bg-slate-900 rounded">
-                                Profile
-                            </button>
+                            <button class="w-full text-left px-3 py-2 text-[11px] text-slate-300 hover:bg-slate-900 rounded">Profile</button>
                             <form method="post" action="{% url 'logout' %}">
                                 {% csrf_token %}
-                                <button type="submit" class="w-full text-left px-3 py-2 text-[11px] text-red-400 hover:bg-red-950/30 rounded">
-                                    Logout
-                                </button>
+                                <button type="submit" class="w-full text-left px-3 py-2 text-[11px] text-red-400 hover:bg-red-950/30 rounded">Logout</button>
                             </form>
                         </div>
                     </div>
@@ -164,15 +156,70 @@
             </div>
         </div>
     </div>
+    <div id="layers-panel" class="hidden absolute top-[52px] right-24 w-[240px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-xl text-slate-300 z-[110] transition-all">
+        <div class="p-4">
+            <div class="flex justify-between items-center mb-3.5 pb-2 border-b border-slate-900/50">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Map Layers</h2>
+                <button id="btn-close-layers" class="w-5 h-5 rounded flex items-center justify-center bg-slate-900/80 hover:bg-slate-800 border border-slate-800/40 text-[10px] text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-4 text-[11px] font-medium">
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-2">Base Maps</div>
+                    <div class="space-y-1.5 pl-0.5">
+                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
+                            <input
+                                type="radio"
+                                name="basemap"
+                                value="standard"
+                                checked
+                                class="rounded-full bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
+                            Tactical Vector
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
+                            <input
+                                type="radio"
+                                name="basemap"
+                                value="satellite"
+                                class="rounded-full bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
+                            Satellite Hybrid
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-2">Overlays</div>
+                    <div class="space-y-1.5 pl-0.5">
+                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
+                            <input
+                                type="checkbox"
+                                id="layer-toggle-3d"
+                                checked
+                                class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
+                            3D Vessel Models
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer hover:text-slate-200">
+                            <input
+                                type="checkbox"
+                                id="layer-toggle-labels"
+                                checked
+                                class="rounded bg-slate-900 border-slate-800 text-sky-500 focus:ring-0 focus:ring-offset-0"
+                            >
+                            Vessel Name Labels
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div id="vessel-panel" class="hidden absolute top-[52px] right-4 w-[310px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-xl text-slate-300 z-[100] transition-all">
         <div class="p-4">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-900/50">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Telemetry Details</h2>
                 <button id="btn-close-panel" class="w-5 h-5 rounded flex items-center justify-center bg-slate-900/80 hover:bg-slate-800 border border-slate-800/40 text-[10px] text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">✕</button>
             </div>
-            <div id="empty-state" class="text-center py-6 text-slate-500 text-[11px] font-mono">
-                No active target selected
-            </div>
+            <div id="empty-state" class="text-center py-6 text-slate-500 text-[11px] font-mono">No active target selected</div>
             <div id="vessel-content" class="hidden space-y-3">
                 <div class="px-2.5 py-2 rounded-lg bg-slate-900/40 border border-slate-900 text-center">
                     <div class="text-[10px] font-mono font-bold text-slate-500 tracking-wider mb-0.5">CALL SIGN / NAME</div>
@@ -423,13 +470,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 let currentVesselActualRoute = null;
 let currentVesselPlannedRoute = null;
 
-
 const settings = {
     modelEnabled: JSON.parse(document.getElementById("setting-model-enabled").textContent),
     modelZoomThreshold: parseFloat(document.getElementById("setting-model-zoom").textContent),
     modelScaleMeters: parseFloat(document.getElementById("setting-model-scale").textContent),
     labelZoomThreshold: parseFloat(document.getElementById("setting-label-zoom").textContent),
     trailZoomThreshold: parseFloat(document.getElementById("setting-trail-zoom").textContent),
+    labelsVisibleGlobal: true
 };
 
 const defaultVesselModel = {
@@ -554,35 +601,29 @@ const alertsPanel = document.getElementById("alerts-panel");
 const alertsPanelTitle = document.getElementById("alerts-panel-title");
 const criticalList = document.getElementById("critical-list");
 const warningList = document.getElementById("warning-list");
-const routeMinionMarkers = []; // Holds start/end DOM markers for active route
+const routeMinionMarkers = []; 
 
-// Helper to visually swap toggle styles when turned on/off
 function updateToggleButtonStyle(type, isVisible) {
     const btn = document.getElementById(`toggle-${type}-btn`);
     if (!btn) return;
     
     if (isVisible) {
         if (type === 'actual') {
-            // NEW: Highlight button with emerald borders and text to match the green line
             btn.className = "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border border-emerald-500/30 bg-emerald-950/20 text-emerald-400 transition-colors cursor-pointer focus:outline-none";
         } else {
             btn.className = "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border border-sky-700 bg-sky-950 text-sky-400 transition-colors cursor-pointer focus:outline-none";
         }
     } else {
-        // Disabled/Off state remains desaturated and grayed out
         btn.className = "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border border-slate-900 bg-slate-950/40 text-slate-500 transition-colors cursor-pointer focus:outline-none opacity-50";
     }
 }
 
-// Actual Track Toggle Listener
 document.getElementById("toggle-actual-btn").addEventListener("click", () => {
     if (map.getLayer('actual-route-layer')) {
-        // If layer exists, drop it completely
         map.removeLayer('actual-route-layer');
         map.removeSource('actual-route-source');
         updateToggleButtonStyle('actual', false);
     } else {
-        // Otherwise, re-render using cached data
         if (currentVesselActualRoute) {
             renderVesselRouteVector(currentVesselActualRoute, "actual");
             updateToggleButtonStyle('actual', true);
@@ -592,7 +633,6 @@ document.getElementById("toggle-actual-btn").addEventListener("click", () => {
     }
 });
 
-// Planned Route Toggle Listener
 document.getElementById("toggle-planned-btn").addEventListener("click", () => {
     if (map.getLayer('planned-route-layer')) {
         map.removeLayer('planned-route-layer');
@@ -607,7 +647,6 @@ document.getElementById("toggle-planned-btn").addEventListener("click", () => {
         }
     }
 });
-
 
 function updateStatusBar() {
     const currentZoom = map.getZoom();
@@ -649,10 +688,6 @@ function showToast(message) {
     setTimeout(() => { toast.remove(); }, 2200);
 }
 
-// ==========================================
-// NEW ROUTE RENDERING HELPERS FOR MAPBOX
-// ==========================================
-
 function createRouteEndpointMarker(coordinates, type, textLabel) {
     const el = document.createElement('div');
     el.className = 'route-endpoint-marker';
@@ -661,10 +696,8 @@ function createRouteEndpointMarker(coordinates, type, textLabel) {
         font-family: monospace; font-size: 10px; font-weight: bold; pointer-events: none;
     `;
 
-    // Visual pinpoint ring
-    // Locate this section inside createRouteEndpointMarker and swap the colors:
-const dotColor = type === 'start' ? '#10b981' : '#0ea5e9'; // Emerald for start, bright cyan for finish
-const ringColor = type === 'start' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(14, 165, 233, 0.4)';
+    const dotColor = type === 'start' ? '#10b981' : '#0ea5e9'; 
+    const ringColor = type === 'start' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(14, 165, 233, 0.4)';
 
     el.innerHTML = `
         <div style="background: ${dotColor}; color: #020617; padding: 2px 5px; border-radius: 3px; font-size: 9px; margin-bottom: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);">
@@ -679,6 +712,7 @@ const ringColor = type === 'start' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(14, 165, 
 
     routeMinionMarkers.push(marker);
 }
+
 function clearVesselRoutesFromMap() {
     ['actual-route-layer', 'planned-route-layer'].forEach(layerId => {
         if (map.getLayer(layerId)) map.removeLayer(layerId);
@@ -686,16 +720,13 @@ function clearVesselRoutesFromMap() {
     ['actual-route-source', 'planned-route-source'].forEach(sourceId => {
         if (map.getSource(sourceId)) map.removeSource(sourceId);
     });
-    
-    // NEW: Remove any existing route start/end markers
     routeMinionMarkers.forEach(marker => marker.remove());
-    routeMinionMarkers.length = 0; // Empty the array cleanly
+    routeMinionMarkers.length = 0; 
 }
 
 function renderVesselRouteVector(routeData, type) {
     if (!routeData || !routeData.waypoints || !routeData.waypoints.length) return;
 
-    // Map waypoints sorted sequentially into clean [[lng, lat], ...] arrays
     const coordinates = routeData.waypoints
         .sort((a, b) => a.sequence_order - b.sequence_order)
         .map(wp => [parseFloat(wp.longitude), parseFloat(wp.latitude)]);
@@ -703,7 +734,6 @@ function renderVesselRouteVector(routeData, type) {
     const sourceId = `${type}-route-source`;
     const layerId = `${type}-route-layer`;
 
-    // 1. Create the GeoJSON Feature structure
     const geojsonFeature = {
         "type": "Feature",
         "properties": {},
@@ -713,7 +743,6 @@ function renderVesselRouteVector(routeData, type) {
         }
     };
 
-    // 2. Add or update source data structure
     if (map.getSource(sourceId)) {
         map.getSource(sourceId).setData(geojsonFeature);
     } else {
@@ -723,32 +752,29 @@ function renderVesselRouteVector(routeData, type) {
         });
     }
 
-    // 3. Render Vector Lines based on route configurations
     if (!map.getLayer(layerId)) {
         if (type === "actual") {
-    // Actual route: Bright, solid emerald historical track that cuts through dark backgrounds
-    map.addLayer({
-        "id": layerId,
-        "type": "line",
-        "source": sourceId,
-        "layout": { "line-join": "round", "line-cap": "round" },
-        "paint": {
-            "line-color": "#10b981",   // Vibrant Emerald Green (Change to #22c55e for an even brighter lime green)
-            "line-width": 4,           // Increased thickness from 3 to 4
-            "line-opacity": 1.0        // Full opacity so it never washes out
-        }
-    });
-} else if (type === "planned") {
-            // Planned route: Highly tactical dashed cyan navigation path
             map.addLayer({
                 "id": layerId,
                 "type": "line",
                 "source": sourceId,
                 "layout": { "line-join": "round", "line-cap": "round" },
                 "paint": {
-                    "line-color": "#38bdf8", // Sky blue neon accent
+                    "line-color": "#10b981", 
+                    "line-width": 4,           
+                    "line-opacity": 1.0        
+                }
+            });
+        } else if (type === "planned") {
+            map.addLayer({
+                "id": layerId,
+                "type": "line",
+                "source": sourceId,
+                "layout": { "line-join": "round", "line-cap": "round" },
+                "paint": {
+                    "line-color": "#38bdf8", 
                     "line-width": 3.5,
-                    "line-dasharray": [2, 2], // Perfect sequence dash spacing
+                    "line-dasharray": [2, 2], 
                     "line-opacity": 0.85
                 }
             });
@@ -776,36 +802,21 @@ function showVessel(vessel) {
     updateToggleButtonStyle('actual', true);
     updateToggleButtonStyle('planned', true);
 
-    // 1. Render Actual Track + Add START marker
     if (vessel.actual_route && vessel.actual_route.waypoints && vessel.actual_route.waypoints.length) {
         renderVesselRouteVector(vessel.actual_route, "actual");
-        
-        // Sort waypoints to find the earliest recorded point (sequence_order = 0)
         const sortedActual = vessel.actual_route.waypoints.sort((a, b) => a.sequence_order - b.sequence_order);
         const startPoint = sortedActual[0];
-        
-        createRouteEndpointMarker(
-            [parseFloat(startPoint.longitude), parseFloat(startPoint.latitude)], 
-            'start', 
-            startPoint.waypoint_name || 'Origin'
-        );
+        createRouteEndpointMarker([parseFloat(startPoint.longitude), parseFloat(startPoint.latitude)], 'start', startPoint.waypoint_name || 'Origin');
     }
 
-    // 2. Render Planned Route + Add FINISH marker
     if (vessel.planned_route && vessel.planned_route.waypoints && vessel.planned_route.waypoints.length) {
         renderVesselRouteVector(vessel.planned_route, "planned");
-        
-        // Sort waypoints to find the last projected point (highest sequence_order)
         const sortedPlanned = vessel.planned_route.waypoints.sort((a, b) => a.sequence_order - b.sequence_order);
         const endPoint = sortedPlanned[sortedPlanned.length - 1];
-        
-        createRouteEndpointMarker(
-            [parseFloat(endPoint.longitude), parseFloat(endPoint.latitude)], 
-            'finish', 
-            endPoint.waypoint_name || 'Berth'
-        );
+        createRouteEndpointMarker([parseFloat(endPoint.longitude), parseFloat(endPoint.latitude)], 'finish', endPoint.waypoint_name || 'Berth');
     }
 }
+
 async function loadVesselDetailAndShow(vesselId) {
     try {
         const response = await fetch(`/api/vessels/${vesselId}/`);
@@ -836,7 +847,7 @@ async function loadVesselDetailAndShow(vesselId) {
 document.getElementById("btn-close-panel").addEventListener("click", () => {
     vesselPanel.classList.add("hidden");
     selectedVesselId = null;
-    clearVesselRoutesFromMap(); // Clean up paths when panel collapses
+    clearVesselRoutesFromMap(); 
 });
 
 map.on("mousemove", (e) => {
@@ -1077,7 +1088,11 @@ map.on("load", () => {
     if (map.getConfigProperty && map.setConfigProperty) {
         try { map.setConfigProperty('basemap', 'terrain', false); } catch (e) {}
     }
-    map.addLayer(customVesselLayer);
+    
+    // SAFE LAYER MOUNT: Verifies existence before forcing canvas draw
+    if (!map.getLayer('3d-vessels-layer')) {
+        map.addLayer(customVesselLayer);
+    }
     
     vessels.forEach((vessel) => {
         const markerEl = document.createElement('div');
@@ -1186,13 +1201,12 @@ map.on('click', (e) => {
         if (selectedVesselId === vesselId && !vesselPanel.classList.contains("hidden")) {
             vesselPanel.classList.add("hidden");
             selectedVesselId = null;
-            clearVesselRoutesFromMap(); // Clear vectors if deselecting
+            clearVesselRoutesFromMap(); 
             return;
         }
         selectedVesselId = vesselId;
         loadVesselDetailAndShow(vesselId);
     } else {
-        // Clear routes if clicking empty space on the map
         vesselPanel.classList.add("hidden");
         selectedVesselId = null;
         clearVesselRoutesFromMap();
@@ -1200,9 +1214,11 @@ map.on('click', (e) => {
 });
 
 const filterPanel = document.getElementById("filter-panel");
+const layersPanel = document.getElementById("layers-panel");
 
 document.getElementById("btn-filter").addEventListener("click", () => {
     filterPanel.classList.toggle("hidden");
+    layersPanel.classList.add("hidden"); 
 });
 
 document.getElementById("btn-close-filter").addEventListener("click", () => {
@@ -1300,6 +1316,70 @@ userMenuBtn.addEventListener("click", (e) => {
 
 document.addEventListener("click", () => {
     userMenu.classList.add("hidden");
+});
+
+const btnLayers = document.getElementById("btn-layers");
+const btnCloseLayers = document.getElementById("btn-close-layers");
+const toggle3DCheckbox = document.getElementById("layer-toggle-3d");
+const toggleLabelsCheckbox = document.getElementById("layer-toggle-labels");
+
+btnLayers.addEventListener("click", (e) => {
+    e.stopPropagation();
+    layersPanel.classList.toggle("hidden");
+    filterPanel.classList.add("hidden"); 
+});
+
+btnCloseLayers.addEventListener("click", () => {
+    layersPanel.classList.add("hidden");
+});
+
+document.addEventListener("click", (e) => {
+    if (!layersPanel.contains(e.target) && e.target !== btnLayers) {
+        layersPanel.classList.add("hidden");
+    }
+});
+
+document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+        const styleType = e.target.value;
+        if (styleType === 'satellite') {
+            map.setStyle('mapbox://styles/mapbox/satellite-streets-v12');
+        } else {
+            map.setStyle('mapbox://styles/mapbox/standard');
+        }
+    });
+});
+
+toggle3DCheckbox.addEventListener('change', (e) => {
+    const isChecked = e.target.checked;
+    settings.modelEnabled = isChecked;
+    
+    if (map.getLayer('3d-vessels-layer')) {
+        const currentZoom = map.getZoom();
+        const showModels = isChecked && (currentZoom >= settings.modelZoomThreshold);
+        customVesselLayer.visible = showModels;
+        
+        fallbackMarkers.forEach(m => {
+            m.getElement().style.display = showModels ? 'none' : 'block';
+        });
+        map.triggerRepaint();
+    }
+});
+
+toggleLabelsCheckbox.addEventListener('change', (e) => {
+    const isChecked = e.target.checked;
+    settings.labelsVisibleGlobal = isChecked;
+    
+    vesselLabelMarkers.forEach(marker => {
+        marker.getElement().style.display = isChecked ? 'block' : 'none';
+    });
+});
+
+// SAFE STYLE LOAD: Double-checks layers to block duplicate entries on style shifts
+map.on('style.load', () => {
+    if (!map.getLayer('3d-vessels-layer')) {
+        map.addLayer(customVesselLayer);
+    }
 });
 </script>
 <style>
