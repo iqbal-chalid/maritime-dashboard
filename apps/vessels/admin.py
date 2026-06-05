@@ -84,6 +84,7 @@ class VesselAdmin(admin.ModelAdmin):
     )
 
     list_display = (
+        "id",
         "name",
         "mmsi",
         "vessel_type",

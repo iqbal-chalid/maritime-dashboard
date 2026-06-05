@@ -9,9 +9,7 @@
 {{ dashboard_setting.label_zoom_threshold|json_script:"setting-label-zoom" }}
 {{ dashboard_setting.trail_zoom_threshold|json_script:"setting-trail-zoom" }}
 <div class="relative h-screen w-screen overflow-hidden bg-slate-100 select-none">
-    <!-- HIGHLY REFINED PREMIUM TOPBAR -->
     <div class="absolute top-0 left-0 right-0 h-11 bg-slate-950/70 backdrop-blur-md border-b border-slate-900/60 z-50 flex items-center justify-between px-4">
-        <!-- Left Section: Identity Token -->
         <div class="flex items-center gap-2.5">
             <div class="text-sky-400 flex items-center justify-center p-1.5 rounded-lg bg-slate-900/60 border border-slate-800/50 shadow-md">
                 <svg
@@ -28,11 +26,8 @@
             </div>
             <span class="text-xs font-semibold tracking-wider uppercase text-slate-100 font-sans">Maritime OS</span>
         </div>
-        <!-- Right Section: Control Pod Layout -->
         <div class="flex items-center gap-3">
-            <!-- Priority Metrics Capsule Group -->
             <div class="flex items-center gap-1 bg-slate-950/40 border border-slate-900/80 p-0.5 rounded-lg">
-                <!-- Critical Trigger Pill -->
                 <button id="btn-critical" class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md bg-red-950/30 hover:bg-red-950/60 border border-red-500/20 text-red-400 transition-all duration-200 focus:outline-none cursor-pointer">
                     <span class="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)] animate-pulse"></span>
                     <span>Critical</span>
@@ -40,7 +35,6 @@
                         0
                     </span>
                 </button>
-                <!-- Warning Alerts Trigger Pill -->
                 <button id="btn-alerts" class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md bg-amber-950/20 hover:bg-amber-950/40 border border-amber-500/10 hover:border-amber-500/20 text-amber-400 transition-all duration-200 focus:outline-none cursor-pointer">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)] animate-pulse"></span>
                     <span>Warning</span>
@@ -50,7 +44,6 @@
                 </button>
             </div>
             <div class="h-4 w-[1px] bg-slate-800/60"></div>
-            <!-- Configuration Feature Pod -->
             <div class="flex items-center gap-1 bg-slate-900/30 border border-slate-800/30 p-0.5 rounded-lg shadow-inner">
                 <button id="btn-filter" class="flex items-center gap-1 px-3 py-1 text-[11px] font-medium rounded-md text-slate-300 hover:text-sky-400 hover:bg-slate-900/60 transition-all duration-150 focus:outline-none cursor-pointer">
                     <svg
@@ -120,26 +113,21 @@
         </div>
     </div>
     <div id="map" class="absolute inset-0 system-pointer-map"></div>
-    <!-- UNIFIED INCIDENT & ALERTS FEED PANEL (With dynamic context switching) -->
     <div id="alerts-panel" class="hidden absolute top-[52px] right-36 w-[320px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-2xl text-slate-300 z-[130] transition-all">
         <div class="p-4">
             <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-900/50">
                 <h2 id="alerts-panel-title" class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <!-- Text replaced dynamically via JavaScript -->
                     <span>⚠️</span>
                     Log Feed
                 </h2>
                 <button id="btn-close-alerts" class="w-5 h-5 rounded flex items-center justify-center bg-slate-900/80 hover:bg-slate-800 border border-slate-800/40 text-[10px] text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">✕</button>
             </div>
             <div class="dashboard-scrollbar max-h-[320px] overflow-y-auto pr-0.5">
-                <!-- CRITICAL LEVEL CONTAINER CONTAINER -->
                 <div id="critical-list" class="space-y-2.5 hidden"></div>
-                <!-- STANDARD WARNING ALERTS CONTAINER -->
                 <div id="warning-list" class="space-y-2.5 hidden"></div>
             </div>
         </div>
     </div>
-    <!-- UNIFIED FILTER DIALOG PANEL -->
     <div id="filter-panel" class="hidden absolute top-[52px] right-4 w-[280px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-xl text-slate-300 z-[110] transition-all">
         <div class="p-4">
             <div class="flex justify-between items-center mb-3.5 pb-2 border-b border-slate-900/50">
@@ -184,7 +172,6 @@
             </div>
         </div>
     </div>
-    <!-- UNIFIED SHIP DETAIL DIALOG PANEL -->
     <div id="vessel-panel" class="hidden absolute top-[52px] right-4 w-[310px] rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-900/60 shadow-xl text-slate-300 z-[100] transition-all">
         <div class="p-4">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-900/50">
@@ -213,12 +200,24 @@
                         <div id="panel-heading" class="text-amber-400 font-bold truncate">-</div>
                     </div>
                 </div>
+                <div class="p-2.5 rounded bg-slate-900/20 border border-slate-900 text-[11px] font-mono space-y-1.5">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">IMO Number:</span>
+                        <span id="panel-imo" class="text-slate-300 font-medium">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Destination:</span>
+                        <span id="panel-destination" class="text-slate-300 font-medium truncate max-w-[160px] text-right">-</span>
+                    </div>
+                    <div class="flex justify-between border-t border-slate-900/60 pt-1.5">
+                        <span class="text-slate-500">Last Broadcast:</span>
+                        <span id="panel-updated" class="text-slate-400 text-[10px]">-</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    <!-- Upgraded Pro Status Bar -->
     <div class="absolute bottom-0 left-0 right-0 h-10 bg-slate-950/80 backdrop-blur-md border-t border-slate-900 text-slate-300 z-50 flex items-center justify-between px-4 text-[11px] font-mono tracking-tight select-none">
-        <!-- Left Side: Spatial Telemetry Tokens -->
         <div class="flex items-center gap-2 max-w-[50%]">
             <div class="px-2 py-0.5 rounded bg-slate-900/50 border border-slate-800/40 text-slate-400 truncate">
                 <span class="text-slate-600 font-bold mr-1">VIEW</span>
@@ -228,9 +227,7 @@
                 <span class="text-slate-600 font-bold mr-1">PTR</span>
                 <span id="cursor-display" class="text-slate-300">-</span>
             </div>
-            <!-- Contextual Relative Wrap Container -->
             <div class="relative shrink-0 flex items-center">
-                <!-- INTERACTIVE ZOOM LEVEL DROPDOWN MENU -->
                 <div id="zoom-dropdown-panel" class="hidden absolute bottom-8 left-0 w-[180px] rounded-lg bg-slate-950/90 backdrop-blur-md border border-slate-900 text-slate-300 text-[11px] font-mono shadow-2xl z-[120] animate-fade-in">
                     <div class="p-1.5 space-y-0.5">
                         <button data-zoom-val="3" class="zoom-opt-btn w-full text-left px-2 py-1 rounded hover:bg-slate-900 hover:text-slate-100 transition-colors flex items-center justify-between">
@@ -251,7 +248,6 @@
                         </button>
                     </div>
                 </div>
-                <!-- Actionable Zoom Capsule Trigger -->
                 <button id="btn-zoom-trigger" title="Open Precision Zoom Options" class="px-2 py-0.5 rounded bg-slate-900/50 hover:bg-slate-900 border border-slate-800/40 text-slate-400 flex items-center transition-all cursor-pointer focus:outline-none">
                     <span class="text-slate-600 font-bold mr-1">ZOOM</span>
                     <span id="zoom-display" class="text-sky-400 font-semibold">-</span>
@@ -259,13 +255,11 @@
                 </button>
             </div>
         </div>
-        <!-- Center Side: Orientation Configuration Layout -->
         <div class="flex items-center gap-4 bg-slate-900/40 border border-slate-800/40 px-3.5 py-0.5 rounded-full shadow-inner shadow-black/40">
             <div class="flex items-center gap-1.5">
                 <span class="text-slate-500 font-bold">BRG</span>
                 <span id="bearing-display" class="text-slate-100 font-bold w-8 text-right text-xs tracking-normal">-</span>
             </div>
-            <!-- Highly Visible Bold Compass UI Element -->
             <div id="compass-icon" class="transition-transform duration-100 ease-out shrink-0 w-[34px] h-[34px] flex items-center justify-center bg-slate-950 border-2 border-slate-400 hover:border-sky-400 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-pointer focus:outline-none" aria-label="Recenter heading to North">
                 <svg viewBox="0 0 200 200" class="w-[18px] h-[18px]">
                     <circle
@@ -312,7 +306,6 @@
                 <span id="pitch-display" class="text-slate-100 font-bold w-7 text-right text-xs tracking-normal">-</span>
             </div>
         </div>
-        <!-- Right Side: Fleet Metrics & Actions -->
         <div class="flex items-center gap-3">
             <div class="flex items-center gap-2 px-2 py-0.5 rounded bg-sky-950/20 border border-sky-900/30 text-sky-400 font-sans font-medium">
                 <div class="flex items-center gap-2">
@@ -448,39 +441,32 @@ const defaultVesselModel = {
 };
 
 function timeAgo(dateString) {
-
+    if (!dateString) return "Unknown";
     const now = new Date();
     const date = new Date(dateString);
+    const seconds = Math.floor((now - date) / 1000);
 
-    const seconds =
-        Math.floor((now - date) / 1000);
-
-    if (seconds < 60)
-        return `${seconds}s ago`;
-
-    const minutes =
-        Math.floor(seconds / 60);
-
-    if (minutes < 60)
-        return `${minutes}m ago`;
-
-    const hours =
-        Math.floor(minutes / 60);
-
-    if (hours < 24)
-        return `${hours}h ago`;
-
-    const days =
-        Math.floor(hours / 24);
-
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
     return `${days}d ago`;
 }
 
 function updateLastRefreshTime() {
-    document.getElementById(
-        "last-update-time"
-    ).innerText =
-        new Date().toLocaleTimeString();
+    document.getElementById("last-update-time").innerText = new Date().toLocaleTimeString();
+}
+
+// Convert ISO dates into premium status bar format
+function formatStatusTime(dateString) {
+    if (!dateString) return "-";
+    try {
+        return new Date(dateString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch (e) {
+        return "-";
+    }
 }
 
 function numberOrDefault(value, fallback) {
@@ -488,6 +474,7 @@ function numberOrDefault(value, fallback) {
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+// Fixed map configuration helper mapping fields safely from vessel models properties
 function getVesselModelConfig(vessel) {
     const vesselType = vessel.vessel_type || {};
     return {
@@ -515,45 +502,30 @@ let homeCamera = {
     pitch: 0 
 };
 
-// const rawVessels = JSON.parse(document.getElementById("vessels-data").textContent);
 let vessels = [];
 async function loadVessels() {
-
-    const response =
-        await fetch("/api/v1/vessels/");
-
-    const rawVessels =
-        await response.json();
+    const response = await fetch("/api/vessels/");
+    const rawVessels = await response.json();
 
     vessels = rawVessels.map(v => {
-
         let coords = v.coordinates;
-
         if (coords && coords.length === 2) {
-
             let val1 = parseFloat(coords[0]);
             let val2 = parseFloat(coords[1]);
 
-            if (
-                Math.abs(val1) <= 90 &&
-                Math.abs(val2) > 90
-            ) {
+            if (Math.abs(val1) <= 90 && Math.abs(val2) > 90) {
                 coords = [val2, val1];
             } else {
                 coords = [val1, val2];
             }
         }
-
         return {
             ...v,
             coordinates: coords,
         };
     });
 
-    document.getElementById(
-        "status-vessel-count"
-    ).innerText = vessels.length;
-
+    document.getElementById("status-vessel-count").innerText = vessels.length;
     updateLastRefreshTime();
 }
 
@@ -564,7 +536,7 @@ mapboxgl.accessToken = "{{ MAPBOX_ACCESS_TOKEN }}";
 const map = new mapboxgl.Map({
     container: "map",
     style: "mapbox://styles/mapbox/standard", 
-    center: vessels.length ? vessels[0].coordinates : [106.845, -6.105],
+    center: [106.845, -6.105],
     zoom: 11,
     pitch: 0, 
     bearing: 0,
@@ -576,7 +548,6 @@ const emptyState = document.getElementById("empty-state");
 const vesselContent = document.getElementById("vessel-content");
 const zoomDropdown = document.getElementById("zoom-dropdown-panel");
 
-// Alerts DOM Hooks
 const alertsPanel = document.getElementById("alerts-panel");
 const alertsPanelTitle = document.getElementById("alerts-panel-title");
 const criticalList = document.getElementById("critical-list");
@@ -622,13 +593,48 @@ function showToast(message) {
     setTimeout(() => { toast.remove(); }, 2200);
 }
 
+// RENDERS ALL EXTENDED ATTRIBUTES COMING FROM API OVERLAY DIALOGS
 function showVessel(vessel) {
     emptyState.classList.add("hidden");
     vesselContent.classList.remove("hidden");
-    document.getElementById("panel-name").innerText = vessel.name || "-";
+    document.getElementById("panel-name").innerText = vessel.name || "Unnamed Target";
     document.getElementById("panel-mmsi").innerText = vessel.mmsi || "-";
     document.getElementById("panel-speed").innerText = `${vessel.speed || 0} kn`;
     document.getElementById("panel-heading").innerText = `${vessel.heading || 0}°`;
+    
+    // Updates serializer parameters properties 
+    document.getElementById("panel-imo").innerText = vessel.imo || "N/A";
+    document.getElementById("panel-destination").innerText = vessel.destination || "Not Broadcasted";
+    document.getElementById("panel-updated").innerText = vessel.last_update ? formatStatusTime(vessel.last_update) : "Live Position";
+}
+
+// ASYNCHRONOUSLY LOADS REFRESHED TELEMETRY DIRECT FROM TARGET ENDPOINT
+async function loadVesselDetailAndShow(vesselId) {
+    try {
+        const response = await fetch(`/api/vessels/${vesselId}/`);
+        if (!response.ok) {
+            throw new Error(`Failed to load vessel telemetry. Status: ${response.status}`);
+        }
+        
+        const freshVesselData = await response.json();
+        
+        // Ensure coordinates swap conditions match dashboard mapping metrics
+        if (freshVesselData.coordinates && freshVesselData.coordinates.length === 2) {
+            let val1 = parseFloat(freshVesselData.coordinates[0]);
+            let val2 = parseFloat(freshVesselData.coordinates[1]);
+            if (Math.abs(val1) <= 90 && Math.abs(val2) > 90) {
+                freshVesselData.coordinates = [val2, val1];
+            } else {
+                freshVesselData.coordinates = [val1, val2];
+            }
+        }
+
+        vesselPanel.classList.remove("hidden");
+        showVessel(freshVesselData);
+    } catch (error) {
+        console.error("Error fetching vessel detail:", error);
+        showToast("Error parsing endpoint vessel context.");
+    }
 }
 
 document.getElementById("btn-close-panel").addEventListener("click", () => {
@@ -648,40 +654,23 @@ map.on("pitch", updateStatusBar);
 let alerts = [];
 
 function renderAlerts() {
-
-    const criticalList =
-        document.getElementById("critical-list");
-
-    const warningList =
-        document.getElementById("warning-list");
+    const criticalList = document.getElementById("critical-list");
+    const warningList = document.getElementById("warning-list");
 
     criticalList.innerHTML = "";
     warningList.innerHTML = "";
 
     alerts.forEach(alert => {
-
-        const target =
-            alert.severity === "critical"
-                ? criticalList
-                : warningList;
-
+        const target = alert.severity === "critical" ? criticalList : warningList;
         target.insertAdjacentHTML(
             "beforeend",
             `
             <div class="p-3 rounded-lg border border-slate-800 bg-slate-900/30">
                 <div class="flex justify-between items-start mb-1">
-                    <div class="font-semibold text-slate-100">
-                        ${alert.title}
-                    </div>
-
-                    <div class="text-[10px] text-slate-500">
-                        ${timeAgo(alert.created_at)}
-                    </div>
+                    <div class="font-semibold text-slate-100">${alert.title}</div>
+                    <div class="text-[10px] text-slate-500">${timeAgo(alert.created_at)}</div>
                 </div>
-
-                <div class="text-[11px] text-slate-400">
-                    ${alert.message}
-                </div>
+                <div class="text-[11px] text-slate-400">${alert.message}</div>
             </div>
             `
         );
@@ -689,24 +678,16 @@ function renderAlerts() {
 }
 
 function updateAlertCounters() {
+    const criticalCount = alerts.filter(a => a.severity === "critical").length;
+    const warningCount = alerts.filter(a => a.severity === "warning").length;
 
-    const criticalCount =
-        alerts.filter(a => a.severity === "critical").length;
-
-    const warningCount =
-        alerts.filter(a => a.severity === "warning").length;
-
-    document.getElementById("critical-count").innerText =
-        criticalCount;
-
-    document.getElementById("alert-count").innerText =
-        warningCount;
+    document.getElementById("critical-count").innerText = criticalCount;
+    document.getElementById("alert-count").innerText = warningCount;
 }
 
 async function loadAlerts() {
     const response = await fetch("/api/alerts/");
     alerts = await response.json();
-
     updateAlertCounters();
     renderAlerts();
 }
@@ -920,9 +901,9 @@ map.on("load", () => {
 
         markerEl.addEventListener('click', (e) => {
             e.stopPropagation(); 
-            vesselPanel.classList.remove("hidden");
-            selectedVesselId = vessel.mmsi || vessel.name;
-            showVessel(vessel);
+            const vesselId = vessel.id || vessel.mmsi;
+            selectedVesselId = vesselId;
+            loadVesselDetailAndShow(vesselId);
         });
 
         const mapboxMarker = new mapboxgl.Marker({ element: markerEl, rotationAlignment: 'map', pitchAlignment: 'map' })
@@ -943,9 +924,9 @@ map.on("load", () => {
 
         labelEl.addEventListener('click', (e) => {
             e.stopPropagation();
-            vesselPanel.classList.remove("hidden");
-            selectedVesselId = vessel.mmsi || vessel.name;
-            showVessel(vessel);
+            const vesselId = vessel.id || vessel.mmsi;
+            selectedVesselId = vesselId;
+            loadVesselDetailAndShow(vesselId);
         });
 
         const labelMarker = new mapboxgl.Marker({ element: labelEl, anchor: 'bottom', offset: [0, -18], rotationAlignment: 'viewport', pitchAlignment: 'viewport' })
@@ -966,10 +947,12 @@ map.on("load", () => {
     homeBounds = bounds;
 
     setTimeout(() => {
-        homeCamera.center = map.getCenter().toArray();
-        homeCamera.zoom = map.getZoom();
-        homeCamera.bearing = 0;
-        homeCamera.pitch = 0;
+        if (vessels.length) {
+            homeCamera.center = map.getCenter().toArray();
+            homeCamera.zoom = map.getZoom();
+            homeCamera.bearing = 0;
+            homeCamera.pitch = 0;
+        }
     }, 500);
 });
 
@@ -1002,15 +985,14 @@ map.on('click', (e) => {
     });
 
     if (nearestVessel && nearestDistance <= pickRadiusPixels) {
-        const vesselId = nearestVessel.mmsi || nearestVessel.name;
+        const vesselId = nearestVessel.id || nearestVessel.mmsi;
         if (selectedVesselId === vesselId && !vesselPanel.classList.contains("hidden")) {
             vesselPanel.classList.add("hidden");
             selectedVesselId = null;
             return;
         }
         selectedVesselId = vesselId;
-        vesselPanel.classList.remove("hidden");
-        showVessel(nearestVessel);
+        loadVesselDetailAndShow(vesselId);
     }
 });
 
@@ -1051,26 +1033,19 @@ document.querySelectorAll(".zoom-opt-btn").forEach((btn) => {
     });
 });
 
-// INTELLIGENT ROUTING & LAYER SEPARATION FOR ACTIVE ALERTS TRIGGER CODES
 document.getElementById("btn-critical").addEventListener("click", (e) => {
     e.stopPropagation();
-    
-    // Setup Context Header and isolate lists
     alertsPanelTitle.innerHTML = `<span class="text-red-500 font-black">🔴</span> Critical Alerts`;
     criticalList.classList.remove("hidden");
     warningList.classList.add("hidden");
-    
     alertsPanel.classList.remove("hidden");
 });
 
 document.getElementById("btn-alerts").addEventListener("click", (e) => {
     e.stopPropagation();
-    
-    // Setup Context Header and isolate lists
     alertsPanelTitle.innerHTML = `<span class="text-amber-500 font-black">🟡</span> Warning Alerts`;
     warningList.classList.remove("hidden");
     criticalList.classList.add("hidden");
-    
     alertsPanel.classList.remove("hidden");
 });
 
@@ -1091,12 +1066,16 @@ document.getElementById("btn-home").addEventListener("click", () => {
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
-
     await loadVessels();
+    
+    if (vessels.length) {
+        const bounds = new mapboxgl.LngLatBounds();
+        vessels.forEach(vessel => bounds.extend(vessel.coordinates));
+        map.fitBounds(bounds, { padding: 100, maxZoom: 13 });
+    }
+
     await loadAlerts();
-
     renderAlerts();
-
     setInterval(loadAlerts, 5000);
 });
 
@@ -1108,21 +1087,15 @@ map.on("dragend", () => {
     map.getCanvas().style.cursor = "default";
 });
 
-const userMenuBtn =
-    document.getElementById("btn-user-menu");
-
-const userMenu =
-    document.getElementById("user-menu");
+const userMenuBtn = document.getElementById("btn-user-menu");
+const userMenu = document.getElementById("user-menu");
 
 userMenuBtn.addEventListener("click", (e) => {
-
     e.stopPropagation();
-
     userMenu.classList.toggle("hidden");
 });
 
 document.addEventListener("click", () => {
-
     userMenu.classList.add("hidden");
 });
 </script>
@@ -1143,27 +1116,21 @@ document.addEventListener("click", () => {
 }
 
 /* Premium dashboard scrollbar */
-
 .dashboard-scrollbar::-webkit-scrollbar {
     width: 8px;
 }
-
 .dashboard-scrollbar::-webkit-scrollbar-track {
     background: rgba(15, 23, 42, 0.3);
     border-radius: 999px;
 }
-
 .dashboard-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(148, 163, 184, 0.4);
     border-radius: 999px;
     border: 1px solid rgba(15, 23, 42, 0.4);
 }
-
 .dashboard-scrollbar::-webkit-scrollbar-thumb:hover {
     background: rgba(148, 163, 184, 0.65);
 }
-
-/* Firefox */
 .dashboard-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: rgba(148,163,184,.5) rgba(15,23,42,.3);

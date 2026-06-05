@@ -62,3 +62,33 @@ class VesselSerializer(serializers.ModelSerializer):
             "glb_waterline_clip": obj.vessel_type.glb_waterline_clip,
             "glb_scale_multiplier": obj.vessel_type.glb_scale_multiplier,
         }
+
+
+class VesselDetailSerializer(serializers.ModelSerializer):
+    # Map the model's latest properties to the clean naming conventions expected by your frontend
+    speed = serializers.FloatField(source="latest_speed")
+    heading = serializers.FloatField(source="latest_heading")
+    last_update = serializers.DateTimeField(source="latest_position_time")
+
+    # Construct the coordinates property dynamically as an array: [longitude, latitude]
+    coordinates = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Vessel
+        fields = [
+            "id",
+            "name",
+            "imo",
+            "mmsi",
+            "vessel_type",
+            "destination",
+            "speed",
+            "heading",
+            "coordinates",
+            "last_update",
+        ]
+
+    def get_coordinates(self, obj):
+        if obj.latest_longitude is not None and obj.latest_latitude is not None:
+            return [obj.latest_longitude, obj.latest_latitude]
+        return None
