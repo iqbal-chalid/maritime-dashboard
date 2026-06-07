@@ -6,6 +6,19 @@ Route Generator
 
 {% block content %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #1e293b;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #334155;
+    }
+</style>
 <div class="h-screen flex flex-col bg-slate-950">
     <div class="h-12 border-b border-slate-800 flex items-center justify-between px-4">
         <div class="flex items-center gap-3">
@@ -17,11 +30,8 @@ Route Generator
             </h1>
         </div>
         <div class="flex gap-2">
-            <button id="btn-undo" class="px-3 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">
-                Undo
-            </button>
-            <button id="btn-clear" class="px-3 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">
-                Clear
+            <button id="btn-reset" class="px-3 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">
+                Reset
             </button>
             <button id="btn-save" class="px-3 py-1 text-xs rounded bg-sky-600 hover:bg-sky-500">
                 Save Route
@@ -50,7 +60,7 @@ Route Generator
                 <div id="route-list" class="space-y-2"></div>
             </div>
             <!-- Node List -->
-            <div class="flex-1 p-4 overflow-y-auto">
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-xs font-semibold text-slate-300">
                         Route Nodes
@@ -97,9 +107,23 @@ Route Generator
         </div>
     </div>
 </div>
+<div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 {{ routes_json|json_script:"routes-data" }}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+
+
+function showToast(message) {
+    const oldToast = document.getElementById("pro-system-toast");
+    if (oldToast) oldToast.remove();
+
+    const toast = document.createElement("div");
+    toast.id = "pro-system-toast";
+    toast.className = "fixed bottom-14 right-4 z-[9999] px-3 py-1.5 text-[11px] font-mono tracking-tight text-sky-400 bg-slate-950/80 backdrop-blur-md border border-sky-900/50 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in";
+    toast.innerHTML = `<span class="w-1 h-1 rounded-full bg-sky-400"></span><span>${message}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 2200);
+}
 
 function setSelectedRoute(routeItem) {
 
@@ -189,6 +213,7 @@ let activeNodeMarkers = [];
 let currentLat = null;
 let currentLon = null;
 let selectedRoute = null;
+let originalRoute = null;
 
 function getCookie(name) {
 
@@ -257,7 +282,12 @@ function updateStatusBar() {
 
 function showRoute(route) {
 
-     selectedRoute = route;
+    selectedRoute = route;
+
+    originalRoute =
+        JSON.parse(
+            JSON.stringify(route)
+        );
 
     if (activePolyline) {
         map.removeLayer(activePolyline);
@@ -482,6 +512,34 @@ if (bounds.length > 0) {
 
 
 document
+    .getElementById("btn-reset")
+    .addEventListener(
+        "click",
+        () => {
+
+            if (!selectedRoute) {
+                return;
+            }
+
+            selectedRoute.nodes =
+                JSON.parse(
+                    JSON.stringify(
+                        originalRoute.nodes
+                    )
+                );
+
+            showRoute(
+                selectedRoute
+            );
+
+            showToast(
+                "ROUTE RESET"
+            );
+
+        }
+    );
+
+document
     .getElementById("btn-save")
     .addEventListener(
         "click",
@@ -519,8 +577,8 @@ document
                 result.success
             ) {
 
-                alert(
-                    "Route saved"
+                showToast(
+                    "Route saved successfully"
                 );
 
             }

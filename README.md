@@ -1,19 +1,21 @@
 # Maritime Dashboard
 
-An interactive maritime operations dashboard for vessel tracking, port monitoring, geospatial visualization, and maritime situational awareness.
+An interactive maritime operations dashboard for vessel tracking, route planning, geospatial visualization, and maritime situational awareness.
 
 ## Overview
 
-Maritime Dashboard is a playground for exploring maritime monitoring and operational intelligence concepts through an interactive map-first experience.
+Maritime Dashboard is a playground for exploring maritime monitoring, vessel operations, and route planning concepts through an interactive map-first experience.
 
-The project focuses on vessel tracking, maritime visualization, operational monitoring, and geospatial analytics. The map serves as the primary interface, allowing users to monitor maritime activities through a modern situational awareness dashboard.
+The project focuses on vessel tracking, maritime visualization, operational monitoring, route management, and geospatial analytics. The map serves as the primary interface, allowing users to monitor maritime activities and design vessel routes through modern situational awareness tools.
 
 ## Features
 
 ### Current Features
 
+#### Dashboard
+
 - Interactive Mapbox-powered maritime map
-- 3D map visualization
+- 3D vessel visualization using GLB models
 - Vessel position visualization
 - Maritime operations dashboard layout
 - Tailwind CSS user interface
@@ -21,19 +23,35 @@ The project focuses on vessel tracking, maritime visualization, operational moni
 - Vessel information popup
 - Coordinate display
 - Navigation and map controls
+- Planned and actual route visualization
+
+#### Route Generator
+
+- OpenStreetMap-based route editor
+- Route library and route selection
+- Route node visualization
+- Interactive route editing
+- Draggable route nodes
+- Live route geometry updates
+- Route reset functionality
+- Route persistence using database storage
+- Reusable route templates
+- Named location support
 
 ### Planned Features
 
 - AIS vessel tracking
 - Port monitoring
 - Maritime zones and geofencing
-- Route visualization
 - Weather overlays
 - Historical playback
 - Vessel search and filtering
 - Alerts and notifications
 - Analytics and reporting
 - Asset management
+- Route import and export
+- Route playback simulation
+- Planned route to actual route conversion
 
 ## Dashboard Layout
 
@@ -55,11 +73,14 @@ The project focuses on vessel tracking, maritime visualization, operational moni
 ```text
 maritime-dashboard/
 ├── apps/
-│   └── dashboard/
+│   ├── dashboard/
+│   └── route_generator/
 ├── core/
 ├── templates/
 │   ├── base.html
-│   └── dashboard/
+│   ├── dashboard/
+│   │   └── index.html
+│   └── route_generator/
 │       └── index.html
 ├── static/
 │   ├── css/
@@ -76,6 +97,7 @@ maritime-dashboard/
 Create a `.env` file in the project root:
 
 ```env
+SECRET_KEY=your_django_secret_key
 MAPBOX_ACCESS_TOKEN=your_mapbox_access_token
 ```
 
@@ -129,11 +151,26 @@ http://localhost:8000
 
 ## Roadmap
 
+### Completed
+
 - [x] Interactive map
 - [x] Tailwind UI
 - [x] Mapbox integration
+- [x] 3D vessel visualization
 - [x] Vessel markers
-- [ ] Vessel details panel
+- [x] Route generator module
+- [x] Route database models
+- [x] Route visualization
+- [x] Route node editing
+- [x] Route reset workflow
+- [x] Route persistence
+
+### Next
+
+- [ ] Route node insertion
+- [ ] Route node deletion
+- [ ] Named waypoint management
+- [ ] Route import/export
 - [ ] AIS integration
 - [ ] Port management
 - [ ] Maritime zones
