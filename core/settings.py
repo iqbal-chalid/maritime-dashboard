@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = "django-insecure-e1^p32&z0k_9qpfu$+)-3zoi@e(1z_-vx^jy6d(ind#tg3ted*"
+SECRET_KEY = os.getenv("SECRET_KEY", "")
 
 DEBUG = True
 
@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "apps.route_generator",
     "apps.dashboard",
     "apps.vessels",
     "apps.alert",

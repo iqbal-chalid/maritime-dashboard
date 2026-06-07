@@ -10,6 +10,10 @@ urlpatterns = [
     path("api/", include("apps.vessels.urls")),
     path("admin/", admin.site.urls),
     path("playground/", include("apps.playground.urls")),
+    path(
+        "route-generator/",
+        include("apps.route_generator.urls"),
+    ),
 ]
 
 if settings.DEBUG:
