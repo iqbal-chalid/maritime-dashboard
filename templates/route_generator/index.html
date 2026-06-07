@@ -108,10 +108,31 @@ Route Generator
     </div>
 </div>
 <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+<div id="node-context-menu" class="hidden fixed z-[9999] min-w-[160px] rounded border border-slate-700 bg-slate-900 shadow-lg">
+    <button id="duplicate-node-btn" class="block w-full px-3 py-2 text-left text-xs hover:bg-slate-800">
+        Duplicate Node
+    </button>
+    <button id="delete-node-btn" class="block w-full px-3 py-2 text-left text-xs text-red-400 hover:bg-slate-800">
+        Delete Node
+    </button>
+</div>
 {{ routes_json|json_script:"routes-data" }}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 
+
+
+function getNodeSize() {
+
+    const zoom = map.getZoom();
+
+    if (zoom >= 14) return 20;
+    if (zoom >= 12) return 18;
+    if (zoom >= 10) return 16;
+    if (zoom >= 8)  return 14;
+
+    return 12;
+}
 
 function showToast(message) {
     const oldToast = document.getElementById("pro-system-toast");
@@ -214,6 +235,12 @@ let currentLat = null;
 let currentLon = null;
 let selectedRoute = null;
 let originalRoute = null;
+let contextNodeIndex = null;
+
+const contextMenu =
+    document.getElementById(
+        "node-context-menu"
+    );
 
 function getCookie(name) {
 
@@ -280,7 +307,7 @@ function updateStatusBar() {
             : "0";
 }
 
-function showRoute(route) {
+function showRoute(route, fitMap = true) {
 
     selectedRoute = route;
 
@@ -319,6 +346,8 @@ function showRoute(route) {
     route.nodes.forEach(
         (node, index) => {
 
+        const size = getNodeSize();
+
         const marker = L.marker(
         [
             node.latitude,
@@ -330,14 +359,21 @@ function showRoute(route) {
                 className: "",
                 html: `
                     <div class="
-                        w-4 h-4
                         rounded-full
                         bg-red-500
                         border-2 border-white
-                    "></div>
+                    "
+                    style="
+                        width:${size}px;
+                        height:${size}px;
+                    ">
+                    </div>
                 `,
-                iconSize: [16, 16],
-                iconAnchor: [8, 8]
+                iconSize: [size, size],
+                iconAnchor: [
+                    size / 2,
+                    size / 2
+                ]
             })
         }
         ).addTo(map);
@@ -361,15 +397,51 @@ function showRoute(route) {
                 updatedCoordinates
             );
 
+            marker.setTooltipContent(
+                `
+                <div class="text-[11px]">
+                    <div class="font-semibold">
+                        Node ${index + 1}
+                    </div>
+                    <div>
+                        ${pos.lat.toFixed(4)}
+                    </div>
+                    <div>
+                        ${pos.lng.toFixed(4)}
+                    </div>
+                </div>
+                `
+            );
+
         });
 
             marker.bindTooltip(
-                `#${index + 1}`,
+                `
+                <div class="text-[11px]">
+                    <div><b>Node ${index + 1}</b></div>
+                    <div>Lat: ${node.latitude.toFixed(4)}</div>
+                    <div>Lon: ${node.longitude.toFixed(4)}</div>
+                </div>
+                `,
                 {
                     permanent: false,
                     direction: "top"
                 }
             );
+
+            marker.on("contextmenu", (e) => {
+
+                contextNodeIndex = index;
+
+                contextMenu.style.left =
+                    `${e.originalEvent.pageX}px`;
+
+                contextMenu.style.top =
+                    `${e.originalEvent.pageY}px`;
+
+                contextMenu.classList.remove("hidden");
+
+            });
 
             activeNodeMarkers.push(
                 marker
@@ -378,12 +450,14 @@ function showRoute(route) {
         }
     );
 
-    map.fitBounds(
-        activePolyline.getBounds(),
-        {
-            padding: [50, 50]
-        }
-    );
+    if (fitMap) {
+        map.fitBounds(
+            activePolyline.getBounds(),
+            {
+                padding: [50, 50]
+            }
+        );
+    }
 
     renderNodes(route);
 
@@ -411,6 +485,10 @@ map.on("dragend", () => {
 map.on("zoomend", function () {
 
     updateStatusBar();
+
+    if (selectedRoute) {
+        showRoute(selectedRoute, false);
+    }
 
 });
 
@@ -511,6 +589,113 @@ if (bounds.length > 0) {
 }
 
 
+document.addEventListener(
+    "click",
+    () => {
+        contextMenu.classList.add(
+            "hidden"
+        );
+    });
+
+document
+    .getElementById(
+        "duplicate-node-btn"
+    )
+    .addEventListener(
+        "click",
+        () => {
+
+            if (
+                contextNodeIndex === null ||
+                !selectedRoute
+            ) {
+                return;
+            }
+
+            const sourceNode =
+                selectedRoute.nodes[
+                    contextNodeIndex
+                ];
+
+            const node =
+                structuredClone(
+                    sourceNode
+                );
+            node.id = null;
+
+            const offset =
+                map.getZoom() >= 12
+                    ? 0.005 // smaller
+                    : 0.05;
+
+            node.latitude += offset;
+            node.longitude += offset;
+
+            selectedRoute.nodes.splice(
+                contextNodeIndex + 1,
+                0,
+                node
+            );
+
+            showRoute(
+                selectedRoute, false
+            );
+
+            showToast(
+                "NODE DUPLICATED"
+            );
+
+            contextMenu.classList.add(
+                "hidden"
+            );
+        }
+    );
+
+
+document
+    .getElementById(
+        "delete-node-btn"
+    )
+    .addEventListener(
+        "click",
+        () => {
+
+            if (
+                contextNodeIndex === null ||
+                !selectedRoute
+            ) {
+                return;
+            }
+
+            if (
+                selectedRoute.nodes.length <= 1
+            ) {
+                showToast(
+                    "CANNOT DELETE LAST NODE"
+                );
+                return;
+            }
+
+            selectedRoute.nodes.splice(
+                contextNodeIndex,
+                1
+            );
+
+            showRoute(
+                selectedRoute, false
+            );
+
+            showToast(
+                "NODE DELETED"
+            );
+
+            contextMenu.classList.add(
+                "hidden"
+            );
+        }
+    );
+
+
 document
     .getElementById("btn-reset")
     .addEventListener(
@@ -529,7 +714,7 @@ document
                 );
 
             showRoute(
-                selectedRoute
+                selectedRoute, false
             );
 
             showToast(

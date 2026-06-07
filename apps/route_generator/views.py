@@ -1,7 +1,10 @@
+import json
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
-
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from .models import Route
+from .models import Route, RouteNode
 
 
 @login_required
@@ -38,13 +41,6 @@ def index(request):
 
 # route_generator/views.py
 
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-from django.views.decorators.csrf import csrf_exempt
-import json
-
-from .models import Route, RouteNode
-
 
 @require_POST
 def save_route(request, route_id):
@@ -55,13 +51,25 @@ def save_route(request, route_id):
 
     route = Route.objects.get(id=route_id)
 
-    for node_data in payload["nodes"]:
+    # Remove existing nodes
+    route.nodes.all().delete()
 
-        node = RouteNode.objects.get(id=node_data["id"])
+    # Recreate nodes from payload
+    for sequence, node_data in enumerate(
+        payload["nodes"],
+        start=1,
+    ):
 
-        node.latitude = node_data["latitude"]
-        node.longitude = node_data["longitude"]
+        RouteNode.objects.create(
+            route=route,
+            sequence=sequence,
+            latitude=node_data["latitude"],
+            longitude=node_data["longitude"],
+        )
 
-        node.save()
-
-    return JsonResponse({"success": True})
+    return JsonResponse(
+        {
+            "success": True,
+            "node_count": len(payload["nodes"]),
+        }
+    )
