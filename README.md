@@ -4,9 +4,9 @@ An interactive maritime operations dashboard for vessel tracking, route planning
 
 ## Overview
 
-Maritime Dashboard is a playground for exploring maritime monitoring, vessel operations, and route planning concepts through an interactive map-first experience.
+Maritime Dashboard is a playground for exploring maritime monitoring, vessel operations, route planning, and geospatial analytics through an interactive map-first experience.
 
-The project focuses on vessel tracking, maritime visualization, operational monitoring, route management, and geospatial analytics. The map serves as the primary interface, allowing users to monitor maritime activities and design vessel routes through modern situational awareness tools.
+The project focuses on vessel tracking, maritime visualization, operational monitoring, route management, and maritime situational awareness. The map serves as the primary interface for both operational monitoring and route design workflows.
 
 ## Features
 
@@ -35,10 +35,56 @@ The project focuses on vessel tracking, maritime visualization, operational moni
 - Live route geometry updates
 - Route reset functionality
 - Route persistence using database storage
+- Route topology persistence
+- Route naming and management
+- Route node duplication
+- Route node deletion
+- Context menu node actions
+- Collapsible route management panel
+- Collapsible node management panel
+- Route node coordinate inspection
 - Reusable route templates
 - Named location support
 
-### Planned Features
+## Route Generator Workflow
+
+The Route Generator is designed as a scenario-building tool for maritime demonstrations and simulations.
+
+Users can:
+
+- Select a route from the route library
+- Drag route nodes to modify geometry
+- Duplicate nodes to extend routes
+- Delete nodes from routes
+- Save route updates to the database
+- Reset routes to their original state
+- Manage route nodes through the side panel interface
+
+Generated routes can later be used as:
+
+- Planned routes
+- Actual vessel tracks
+- Demonstration scenarios
+- Playback simulations
+- Collision and navigation training examples
+
+## Planned Features
+
+### Route Generator
+
+- Route node insertion at arbitrary positions
+- Route sequence management
+- Route import from JSON
+- Route import from CSV
+- Route export to JSON
+- Route export to CSV
+- Route playback simulation
+- Planned route to actual route conversion
+- Route timestamps and track generation
+- Scenario templates
+- Vessel movement simulation
+
+### Dashboard
 
 - AIS vessel tracking
 - Port monitoring
@@ -49,9 +95,6 @@ The project focuses on vessel tracking, maritime visualization, operational moni
 - Alerts and notifications
 - Analytics and reporting
 - Asset management
-- Route import and export
-- Route playback simulation
-- Planned route to actual route conversion
 
 ## Dashboard Layout
 
@@ -66,6 +109,19 @@ The project focuses on vessel tracking, maritime visualization, operational moni
 ├──────────────────────────────────────────────────┤
 │ Floating Controls │ Vessel Information │ Metrics │
 └──────────────────────────────────────────────────┘
+```
+
+## Route Generator Layout
+
+```text
+┌──────────────┬──────────────────────┬──────────────┐
+│              │                      │              │
+│ Route List   │       Map View       │ Route Nodes  │
+│              │                      │              │
+│              │                      │              │
+├──────────────┴──────────────────────┴──────────────┤
+│                    Status Bar                      │
+└────────────────────────────────────────────────────┘
 ```
 
 ## Project Structure
@@ -158,19 +214,27 @@ http://localhost:8000
 - [x] Mapbox integration
 - [x] 3D vessel visualization
 - [x] Vessel markers
+- [x] Planned and actual route visualization
 - [x] Route generator module
 - [x] Route database models
 - [x] Route visualization
 - [x] Route node editing
+- [x] Route node duplication
+- [x] Route node deletion
 - [x] Route reset workflow
 - [x] Route persistence
+- [x] Route topology persistence
+- [x] Route management panels
+- [x] Collapsible route editor workspace
 
 ### Next
 
 - [ ] Route node insertion
-- [ ] Route node deletion
-- [ ] Named waypoint management
+- [ ] Route sequence management
 - [ ] Route import/export
+- [ ] Route timestamps
+- [ ] Route playback simulation
+- [ ] Planned route to actual route conversion
 - [ ] AIS integration
 - [ ] Port management
 - [ ] Maritime zones
