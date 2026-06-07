@@ -19,7 +19,7 @@ Route Generator
         background: #334155;
     }
 
-    /* Enforces buttery smooth hardware-accelerated side panel layout shifts */
+    /* Buttery smooth hardware-accelerated side panel layout shifts */
     .panel-transition {
         transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
                     min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
@@ -61,7 +61,7 @@ Route Generator
         </div>
         <button
             id="left-toggle-btn"
-            class="absolute top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-slate-800 border-y border-r border-slate-800 text-sky-400 font-black w-4 h-12 rounded-r flex items-center justify-center cursor-pointer select-none panel-transition shadow-lg"
+            class="absolute top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-slate-800 border-y border-r border-slate-800 text-sky-400 font-black w-4 h-14 rounded-r flex items-center justify-center cursor-pointer select-none panel-transition shadow-lg"
             style="z-index: 1005; font-family: sans-serif; font-size: 10px; left: 20rem;"
             title="Toggle Left Panel"
         >
@@ -72,7 +72,7 @@ Route Generator
         </div>
         <button
             id="right-toggle-btn"
-            class="absolute top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-slate-800 border-y border-l border-slate-800 text-sky-400 font-black w-4 h-12 rounded-l flex items-center justify-center cursor-pointer select-none panel-transition shadow-lg"
+            class="absolute top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-slate-800 border-y border-l border-slate-800 text-sky-400 font-black w-4 h-14 rounded-l flex items-center justify-center cursor-pointer select-none panel-transition shadow-lg"
             style="z-index: 1005; font-family: sans-serif; font-size: 10px; right: 24rem;"
             title="Toggle Right Panel"
         >
@@ -103,14 +103,6 @@ Route Generator
         </div>
     </div>
     <div id="status-bar" class="h-10 border-t border-slate-800 bg-slate-900 px-3 flex items-center gap-3 text-xs z-10 shrink-0">
-        <div class="px-3 py-1 rounded bg-slate-800 text-[11px] text-slate-300">
-            ROUTE
-            <span id="status-route" class="ml-2 text-white font-semibold">-</span>
-        </div>
-        <div class="px-3 py-1 rounded bg-slate-800 text-[11px] text-slate-300">
-            NODES
-            <span id="status-nodes" class="ml-2 text-white font-mono">0</span>
-        </div>
         <div class="px-3 py-1 rounded bg-slate-800 text-[11px] text-slate-300 min-w-[220px]">
             CURSOR
             <span id="status-position" class="ml-2 text-white font-mono">--, --</span>
@@ -196,7 +188,11 @@ rightToggleBtn.addEventListener('click', () => {
 function triggerMapResize() {
     let count = 0;
     const interval = setInterval(() => {
-        if (map) map.invalidateSize();
+        if (map) {
+            map.invalidateSize();
+            // Forces canvas paths to cleanly redraw without blur during layouts shifts
+            if (activePolyline) activePolyline.redraw();
+        }
         count++;
         if (count >= 30) clearInterval(interval);
     }, 10);
@@ -279,19 +275,24 @@ const map = L.map("map").setView([-6.8, 110.0], 7);
 const mapContainer = map.getContainer();
 mapContainer.style.cursor = "default";
 
+// Leaflet custom canvas options instantiation to preserve line edge precision
+map.getRenderer(map).options.padding = 0.5;
+
 function updateStatusBar() {
     document.getElementById("status-position").textContent =
         currentLat !== null ? `${currentLat.toFixed(4)}, ${currentLon.toFixed(4)}` : "--, --";
     document.getElementById("status-zoom").textContent = map.getZoom();
-    document.getElementById("status-route").textContent = selectedRoute ? selectedRoute.name : "-";
-    document.getElementById("status-nodes").textContent = selectedRoute ? selectedRoute.nodes.length : "0";
 }
 
 map.on("dragstart", () => mapContainer.style.cursor = "grabbing");
 map.on("dragend", () => mapContainer.style.cursor = "default");
 map.on("zoomend", () => {
     updateStatusBar();
-    if (selectedRoute) showRoute(selectedRoute, false);
+    if (selectedRoute) {
+        showRoute(selectedRoute, false);
+        // Explicitly forces complete refresh mapping sequence on map zoom transition levels
+        if (activePolyline) activePolyline.redraw();
+    }
 });
 map.on("mousemove", (e) => {
     currentLat = e.latlng.lat;
@@ -351,9 +352,13 @@ function showRoute(route, fitMap = true) {
 
     const coordinates = route.nodes.map(node => [node.latitude, node.longitude]);
 
+    // Added smooth line joins and matching render parameters to suppress path blur strings
     activePolyline = L.polyline(coordinates, {
         color: "#ef4444",
-        weight: 3
+        weight: 3,
+        lineJoin: 'round',
+        lineCap: 'round',
+        smoothFactor: 1.0
     }).addTo(map);
 
     route.nodes.forEach((node, index) => {
@@ -375,6 +380,7 @@ function showRoute(route, fitMap = true) {
 
             const updatedCoordinates = route.nodes.map(node => [node.latitude, node.longitude]);
             activePolyline.setLatLngs(updatedCoordinates);
+            activePolyline.redraw();
             
             marker.setTooltipContent(`
                 <div class="text-[11px] font-mono">
@@ -481,7 +487,6 @@ document.getElementById("btn-save").addEventListener("click", async () => {
                     item.querySelector(".text-slate-500").innerText = `${selectedRoute.nodes.length} nodes`;
                 }
             });
-            updateStatusBar();
         }
     } catch (err) {
         console.error("Error committing route updates:", err);
@@ -491,7 +496,6 @@ document.getElementById("btn-save").addEventListener("click", async () => {
 document.getElementById("route-name").addEventListener("blur", (e) => {
     if (selectedRoute && e.target.value.trim() !== "") {
         selectedRoute.name = e.target.value.trim();
-        updateStatusBar();
     }
 });
 </script>
