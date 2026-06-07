@@ -46,6 +46,7 @@ class RouteNodeAdmin(admin.ModelAdmin):
         "latitude",
         "longitude",
         "location",
+        "speed",
     )
 
     list_filter = ("route",)
